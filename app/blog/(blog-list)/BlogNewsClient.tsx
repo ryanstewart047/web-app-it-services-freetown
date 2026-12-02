@@ -482,7 +482,7 @@ function BlogPageContent({ initialPosts = [] }: { initialPosts?: any[] }) {
             <div className={newsStyles.networkBrand}>
               <Tv2 className="h-5 w-5" />
               <span className={newsStyles.networkName}>Bridge<span className={newsStyles.networkAccent}>Tech</span> News</span>
-              <span className={newsStyles.networkTagline}>Sierra Leone&apos;s Tech Channel</span>
+              <span className={newsStyles.networkTagline}>Official Tech News Channel</span>
             </div>
             <div className={newsStyles.networkRight}>
               <span className={newsStyles.liveIndicator}>
@@ -509,7 +509,7 @@ function BlogPageContent({ initialPosts = [] }: { initialPosts?: any[] }) {
                   type="search"
                   value={searchQuery}
                   onChange={(e) => startTransition(() => setSearchQuery(e.target.value))}
-                  placeholder="Search tech news, repair guides, device tips…"
+                  placeholder="Search tech news, telecom updates, cybersecurity, repair briefings…"
                   className={newsStyles.searchInput}
                 />
               </div>
@@ -741,7 +741,7 @@ function BlogPageContent({ initialPosts = [] }: { initialPosts?: any[] }) {
                 <section className="mt-10">
                   <div className={newsStyles.sectionLabel}>
                     <BookOpenText className="h-4 w-4" />
-                    <span>More Tech Stories</span>
+                    <span>More Tech News</span>
                   </div>
 
                   <div className={newsStyles.articleGrid}>
@@ -869,7 +869,7 @@ function BlogPageContent({ initialPosts = [] }: { initialPosts?: any[] }) {
           <div className={newsStyles.ctaFooter}>
             <div className={newsStyles.ctaFooterInner}>
               <div>
-                <p className={newsStyles.ctaFooterLabel}>From Article to Action</p>
+                <p className={newsStyles.ctaFooterLabel}>From Headline Desk to Real-World Tech Help</p>
                 <h2 className={newsStyles.ctaFooterTitle}>
                   Turn what you just read into a fix that gets done right.
                 </h2>

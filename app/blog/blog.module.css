@@ -777,6 +777,7 @@
   .articleHero,
   .articleSidebarCard,
   .articleContentCard,
+  .relatedNewsSection,
   .ctaPanel,
   .emptyState {
     border-radius: 0;
@@ -807,4 +808,156 @@
   .articleProse :global(.sources-card) {
     border-radius: 0.85rem;
   }
+}
+
+.newsCarouselViewport {
+  position: relative;
+}
+
+.newsCarouselTrack {
+  display: flex;
+  gap: 1rem;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  overscroll-behavior-x: contain;
+  touch-action: manipulation;
+  scroll-padding-inline: 0.25rem;
+  padding: 0.25rem 0.125rem 0.75rem;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(15, 23, 42, 0.28) transparent;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .newsCarouselTrack {
+    scroll-behavior: smooth;
+  }
+}
+
+.newsCarouselTrack:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 4px;
+  border-radius: 1rem;
+}
+
+.newsCarouselTrack::-webkit-scrollbar {
+  height: 6px;
+}
+
+.newsCarouselTrack::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.newsCarouselTrack::-webkit-scrollbar-thumb {
+  background: rgba(15, 23, 42, 0.22);
+  border-radius: 9999px;
+}
+
+.newsCarouselTrack::-webkit-scrollbar-thumb:hover {
+  background: rgba(15, 23, 42, 0.38);
+}
+
+.newsCarouselSlide {
+  flex: 0 0 84%;
+  min-width: 0;
+  scroll-snap-align: start;
+}
+
+@media (min-width: 640px) {
+  .newsCarouselSlide {
+    flex: 0 0 calc((100% - 1rem) / 2);
+  }
+}
+
+@media (min-width: 1024px) {
+  .newsCarouselSlide {
+    flex: 0 0 calc((100% - 2rem) / 3);
+  }
+}
+
+.newsCarouselFadeLeft,
+.newsCarouselFadeRight {
+  position: absolute;
+  top: 0;
+  bottom: 0.75rem;
+  width: 2.25rem;
+  z-index: 2;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.newsCarouselFadeLeft {
+  left: 0;
+  background: linear-gradient(to right, rgba(255, 255, 255, 0.94), rgba(255, 255, 255, 0));
+}
+
+.newsCarouselFadeRight {
+  right: 0;
+  background: linear-gradient(to left, rgba(255, 255, 255, 0.94), rgba(255, 255, 255, 0));
+}
+
+.newsCarouselFadeVisible {
+  opacity: 1;
+}
+
+.newsCarouselNavBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 9999px;
+  border: 1px solid rgba(15, 23, 42, 0.22);
+  background: #ffffff;
+  color: #0f172a;
+  cursor: pointer;
+  touch-action: manipulation;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
+  transition: transform 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.newsCarouselNavBtn:hover {
+  background: #fef2f2;
+  border-color: #ef4444;
+  color: #dc2626;
+  transform: translateY(-1px);
+}
+
+.newsCarouselNavBtn:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+}
+
+.newsCarouselDotBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  min-height: 24px;
+  padding: 6px 3px;
+  border: none;
+  border-radius: 9999px;
+  background: transparent;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.newsCarouselDotBtn:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 1px;
+}
+
+.newsCarouselDotPill {
+  display: block;
+  width: 8px;
+  height: 8px;
+  border-radius: 9999px;
+  background: rgba(100, 116, 139, 0.38);
+  transition: width 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.newsCarouselDotPillActive {
+  width: 22px;
+  background: #dc2626;
+  box-shadow: 0 0 0 2px rgba(220, 38, 38, 0.18);
 }

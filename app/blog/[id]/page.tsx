@@ -2,7 +2,6 @@ import { Metadata } from 'next'
 import Link from 'next/link'
 import {
   ArrowLeft,
-  ArrowRight,
   BookOpenText,
   Calendar,
   Clock3,
@@ -14,6 +13,7 @@ import {
 import { fetchPublishedBlogPosts, fetchPostComments } from '@/lib/github-blog-storage'
 import { DisplayAd, InArticleAd, MultiplexAd } from '@/components/AdSense'
 import ArticleInteractions from './ArticleInteractions'
+import RelatedTechNewsCarousel, { RelatedNewsCardItem } from './RelatedTechNewsCarousel'
 import styles from '../blog.module.css'
 import {
   formatLongDate,
@@ -131,8 +131,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   } catch (error) {
     console.error('Error generating blog post metadata:', error)
     return {
-      title: 'Blog Post',
-      description: 'Read our latest tech tips and insights from BridgeTech IT Services.',
+      title: 'Tech News Story',
+      description: 'Read the latest technology news, telecom updates, and IT insights from BridgeTech Tech News Channel.',
     }
   }
 }
@@ -149,16 +149,16 @@ export default async function BlogPostPage({ params }: Props) {
         <main className="relative mx-auto flex min-h-screen max-w-5xl items-center justify-center px-0 py-8 sm:px-6 sm:py-12 lg:px-8">
           <div className={`${styles.emptyState} w-full max-w-xl px-5 py-12 text-center sm:px-10`}>
             <BookOpenText className="mx-auto h-14 w-14 text-primary-950/70" />
-            <h1 className="mt-5 text-4xl font-black text-slate-900">Post not found</h1>
+            <h1 className="mt-5 text-4xl font-black text-slate-900">Story not found</h1>
             <p className="mt-4 text-slate-600">
-              The article you were looking for may have been moved or is no longer available.
+              The tech news story you were looking for may have been moved or is no longer available.
             </p>
             <Link
               href="/blog"
               className="mt-8 inline-flex items-center gap-2 rounded-full bg-primary-950 px-5 py-3 text-sm font-semibold text-white transition hover:bg-primary-900"
             >
               <ArrowLeft className="h-4 w-4" />
-              Back to the blog
+              Back to Tech News
             </Link>
           </div>
         </main>
@@ -177,14 +177,22 @@ export default async function BlogPostPage({ params }: Props) {
     (item, index) => item.url !== heroImage || index !== 0
   )
 
-  // Find related articles (same category first, then other recent articles) to boost internal linking & session stickiness
+  // Find related tech news stories (same category first, then other recent stories) for horizontal carousel discovery
   const sameCategoryPosts = posts.filter(
     (p) => p.id !== post.id && getPostCategory(p) === category
   )
   const otherPosts = posts.filter(
     (p) => p.id !== post.id && getPostCategory(p) !== category
   )
-  const relatedPosts = [...sameCategoryPosts, ...otherPosts].slice(0, 3)
+  const relatedPosts = [...sameCategoryPosts, ...otherPosts].slice(0, 10)
+  const relatedNewsItems: RelatedNewsCardItem[] = relatedPosts.map((related) => ({
+    id: related.id,
+    title: related.title,
+    category: getPostCategory(related),
+    readingTime: getReadingTime(related.content),
+    excerpt: getExcerpt(related.content, 95),
+    imageUrl: getPrimaryImage(related),
+  }))
 
   return (
     <div className={styles.pageShell}>
@@ -198,7 +206,7 @@ export default async function BlogPostPage({ params }: Props) {
             className="inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 hover:text-primary-950"
           >
             <ArrowLeft className="h-4 w-4" />
-            Back to the journal
+            Back to Tech News
           </Link>
         </div>
 
@@ -216,7 +224,7 @@ export default async function BlogPostPage({ params }: Props) {
               </div>
 
               <p className="mt-5 text-sm font-semibold uppercase tracking-[0.18em] text-slate-500">
-                BridgeTech IT Services Blog
+                BridgeTech Tech News Channel
               </p>
               <h1 className="mt-4 text-3xl sm:text-4xl lg:text-5xl font-black leading-tight text-slate-900">
                 {post.title}
@@ -383,8 +391,8 @@ export default async function BlogPostPage({ params }: Props) {
             />
 
             <div className="rounded-[1.5rem] border border-slate-100 bg-slate-50/80 px-5 py-4 text-sm leading-7 text-slate-600">
-              This article is part of the BridgeTech IT Services knowledge library, designed to make
-              repair decisions clearer before you spend time or money.
+              Published on the BridgeTech Tech News Channel — bringing Freetown and Sierra Leone
+              trusted coverage on technology, cybersecurity, telecoms, and hardware solutions.
             </div>
 
             <div className="my-8">
@@ -470,80 +478,8 @@ export default async function BlogPostPage({ params }: Props) {
           <MultiplexAd />
         </div>
 
-        {/* ── Related Articles (Improves Page Stickiness & Internal Linking) ── */}
-        {relatedPosts.length > 0 && (
-          <section className="mt-8 sm:mt-12 rounded-none sm:rounded-3xl border-y sm:border border-slate-200 bg-white/90 px-4 py-6 sm:p-8 shadow-sm">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-6 pb-4 border-b border-slate-100">
-              <div>
-                <p className="text-xs font-bold uppercase tracking-[0.2em] text-red-600">
-                  Recommended Reading
-                </p>
-                <h2 className="text-2xl font-black text-slate-900 mt-1">
-                  Related Tech Guides &amp; Solutions
-                </h2>
-              </div>
-              <Link
-                href="/blog"
-                className="text-xs font-bold text-blue-600 hover:text-blue-800 flex items-center gap-1 self-start sm:self-auto"
-              >
-                <span>View Full Knowledge Library</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </Link>
-            </div>
-
-            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-              {relatedPosts.map((related) => {
-                const relImg = getPrimaryImage(related)
-                const relCategory = getPostCategory(related)
-                const relReadingTime = getReadingTime(related.content)
-                const relExcerpt = getExcerpt(related.content, 110)
-
-                return (
-                  <Link
-                    key={related.id}
-                    href={`/blog/${related.id}`}
-                    className="group flex flex-col rounded-2xl border border-slate-100 bg-slate-50/60 p-4 transition-all duration-300 hover:bg-white hover:border-blue-400 hover:shadow-lg overflow-hidden"
-                  >
-                    <div className="relative h-40 w-full rounded-xl overflow-hidden bg-slate-200 mb-3.5">
-                      {relImg ? (
-                        <img
-                          src={relImg}
-                          alt={related.title}
-                          className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                        />
-                      ) : (
-                        <div className="h-full w-full flex items-center justify-center bg-slate-100 text-slate-400">
-                          <BookOpenText className="w-8 h-8" />
-                        </div>
-                      )}
-                      <span className="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-black/70 text-white backdrop-blur-sm">
-                        {relCategory}
-                      </span>
-                    </div>
-
-                    <h3 className="text-sm font-extrabold text-slate-900 group-hover:text-blue-600 transition-colors line-clamp-2 leading-snug">
-                      {related.title}
-                    </h3>
-                    <p className="mt-2 text-xs text-slate-500 line-clamp-2 leading-relaxed flex-1">
-                      {relExcerpt}
-                    </p>
-
-                    <div className="mt-4 pt-3 border-t border-slate-200/70 flex items-center justify-between text-[11px] font-semibold text-slate-400">
-                      <span className="flex items-center gap-1">
-                        <Clock3 className="w-3 h-3 text-slate-400" />
-                        {relReadingTime} min read
-                      </span>
-                      <span className="text-blue-600 font-bold group-hover:translate-x-1 transition-transform flex items-center gap-1">
-                        <span>Read</span>
-                        <ArrowRight className="w-3 h-3" />
-                      </span>
-                    </div>
-                  </Link>
-                )
-              })}
-            </div>
-          </section>
-        )}
+        {/* ── Related Tech News (Bidirectional Horizontal Carousel) ── */}
+        <RelatedTechNewsCarousel posts={relatedNewsItems} />
 
         {/* ── Internal Cross-Link: Free Digital Tools Studio ── */}
         <section className="mt-6 sm:mt-8 rounded-none sm:rounded-3xl bg-gradient-to-r from-blue-900 via-indigo-900 to-[#040e40] px-4 py-6 sm:p-8 text-white shadow-xl relative overflow-hidden">
@@ -603,7 +539,7 @@ export default async function BlogPostPage({ params }: Props) {
                 href="/blog"
                 className="rounded-full border border-slate-200 bg-white px-4 py-3 text-xs sm:text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
               >
-                All Articles
+                All Tech News
               </Link>
             </div>
           </div>

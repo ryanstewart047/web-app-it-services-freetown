@@ -2,16 +2,16 @@ import { Metadata } from 'next'
 import './blog-fonts.css'
 
 export const metadata: Metadata = {
-  title: 'Blog - Tech News, Expert Guides & IT Insights',
+  title: 'BridgeTech Tech News Channel - Sierra Leone Tech News & IT Briefings',
   description:
-    'Read the latest Sierra Leone technology news, expert repair guides, and IT insights from BridgeTech IT Services.',
+    "Watch and read the latest Sierra Leone technology news, telecom updates, cybersecurity alerts, and practical IT insights on BridgeTech's official Tech News Channel.",
   keywords: [
-    'tech blog Freetown',
+    'Sierra Leone tech news channel',
+    'tech news Freetown',
     'Sierra Leone tech news',
-    'repair guides',
-    'IT tips Sierra Leone',
-    'phone repair guide',
-    'computer tips',
+    'cybersecurity alerts Sierra Leone',
+    'IT insights Freetown',
+    'tech blog Freetown',
   ],
   alternates: {
     canonical: 'https://www.itservicesfreetown.com/blog',
@@ -20,9 +20,9 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: 'BridgeTech IT Services News & Blog - Sierra Leone Tech & Repair Guides',
+    title: 'BridgeTech Tech News Channel - Sierra Leone Technology News & IT Briefings',
     description:
-      "Latest Sierra Leone technology news, expert repair tips, and IT guides from Freetown's #1 repair & IT service.",
+      "Sierra Leone's official Tech News Channel delivering breaking technology updates, telecom news, cybersecurity briefings, and hardware insights from Freetown.",
     url: 'https://www.itservicesfreetown.com/blog',
     type: 'website',
   },
