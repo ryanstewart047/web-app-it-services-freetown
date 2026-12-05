@@ -4,7 +4,6 @@ import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { ShoppingCart, Trash2, Plus, Minus, ArrowLeft, ShoppingBag } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { DisplayAd, MultiplexAd } from '@/components/AdSense';
 import { useCart, CartItem } from '@/contexts/CartContext';
 
 export default function CartPage() {
@@ -108,11 +107,6 @@ export default function CartPage() {
           </Link>
           <h1 className="text-2xl sm:text-4xl font-black text-gray-900 mb-2">Shopping Cart</h1>
           <p className="text-gray-500 font-medium text-sm sm:text-base">{enrichedCart.length} item(s) in your cart</p>
-        </div>
-
-        {/* Top Ad */}
-        <div className="mb-8">
-          <DisplayAd />
         </div>
 
         <div className="grid lg:grid-cols-3 gap-8">
@@ -286,11 +280,6 @@ export default function CartPage() {
               </Link>
             </div>
           </div>
-        </div>
-
-        {/* Bottom Ad */}
-        <div className="mt-12">
-          <MultiplexAd />
         </div>
       </div>
     </div>

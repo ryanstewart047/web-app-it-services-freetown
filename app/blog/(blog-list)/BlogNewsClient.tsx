@@ -536,7 +536,7 @@ function BlogPageContent({ initialPosts = [] }: { initialPosts?: any[] }) {
           </div>
 
           {/* ── Ad Banner ── */}
-          <div className="mt-4">
+          <div className="my-6 sm:my-8">
             <DisplayAd className="mx-auto max-w-5xl" />
           </div>
 

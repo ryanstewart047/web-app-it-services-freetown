@@ -18,6 +18,7 @@ import ForumPromoCard from '@/components/ForumPromoCard'
 import WhatsAppGroupCard from '../src/components/WhatsAppGroupCard'
 import HostingerSlideUp from '../src/components/HostingerSlideUp'
 import { CartProvider } from '@/contexts/CartContext'
+import { getAdSenseHeadGuardScript } from '@/lib/adsense-policy'
 import {
   BRAND_APPLE_TOUCH_ICON_SRC,
   BRAND_FAVICON_ICO_SRC,
@@ -187,6 +188,11 @@ export default function RootLayout({
           src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9989697800650646"
           crossOrigin="anonymous"
         ></script>
+        {/* Synchronous Invalid-Click Guard: pause AdSense requests on excluded paths, non-production hosts, or iframes */}
+        <script
+          id="adsense-route-guard"
+          dangerouslySetInnerHTML={{ __html: getAdSenseHeadGuardScript() }}
+        />
         
         {/* Font Awesome */}
         <link rel="preload" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" as="style" crossOrigin="anonymous" />

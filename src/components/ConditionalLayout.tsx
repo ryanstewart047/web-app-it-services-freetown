@@ -16,6 +16,7 @@ import GlobalBanner from '@/components/GlobalBanner';
 import PartnersSection from '@/components/PartnersSection';
 import MobileBottomNav from '@/components/layout/MobileBottomNav';
 import SplashScreen from '@/components/SplashScreen';
+import AdSenseRouteGuard from '@/components/AdSenseRouteGuard';
 
 interface ConditionalLayoutProps {
   children: React.ReactNode;
@@ -141,6 +142,7 @@ function ConditionalLayoutInner({ children }: ConditionalLayoutProps) {
 export default function ConditionalLayout({ children }: ConditionalLayoutProps) {
   return (
     <Suspense fallback={<main className="w-full">{children}</main>}>
+      <AdSenseRouteGuard />
       <ConditionalLayoutInner>{children}</ConditionalLayoutInner>
     </Suspense>
   );

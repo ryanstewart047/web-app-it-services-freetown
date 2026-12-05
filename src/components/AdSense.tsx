@@ -1,6 +1,8 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import { usePathname } from 'next/navigation'
+import { shouldAllowAds } from '@/lib/adsense-policy'
 
 interface AdSenseProps {
   adSlot?: string
@@ -14,7 +16,8 @@ interface AdSenseProps {
  * Google AdSense Component
  *
  * Publisher ID: ca-pub-9989697800650646
- * Optimized for fast load & automatic collapse of unfilled ads on all devices
+ * Optimized for fast load, accidental-click prevention, host/route safety,
+ * and automatic collapse of unfilled ads on all devices.
  */
 
 const ADSENSE_APPROVED = process.env.NEXT_PUBLIC_ADSENSE_APPROVED === 'true'
@@ -27,21 +30,30 @@ export default function AdSense({
   adStyle = { display: 'block' },
   className = '',
 }: AdSenseProps) {
+  const pathname = usePathname()
+  const [canRender, setCanRender] = useState(false)
   const [isUnfilled, setIsUnfilled] = useState(false)
   const adRef = useRef<HTMLModElement>(null)
   const pushed = useRef(false)
 
   useEffect(() => {
-    if (!ADSENSE_APPROVED || !adRef.current) return
+    const allowed = ADSENSE_APPROVED && shouldAllowAds(pathname)
+    setCanRender(allowed)
+    if (!allowed) {
+      pushed.current = false
+      setIsUnfilled(false)
+    }
+  }, [pathname])
+
+  useEffect(() => {
+    if (!canRender || !adRef.current) return
 
     const el = adRef.current
 
-    // Check initial state in case it was set instantly
     if (el.getAttribute('data-ad-status') === 'unfilled') {
       setIsUnfilled(true)
     }
 
-    // Set up a MutationObserver to watch for Google's status changes
     const statusObserver = new MutationObserver(() => {
       if (el.getAttribute('data-ad-status') === 'unfilled') {
         setIsUnfilled(true)
@@ -50,7 +62,7 @@ export default function AdSense({
 
     statusObserver.observe(el, {
       attributes: true,
-      attributeFilter: ['data-ad-status']
+      attributeFilter: ['data-ad-status'],
     })
 
     const push = () => {
@@ -67,7 +79,6 @@ export default function AdSense({
 
     let scrollObserver: IntersectionObserver | null = null
 
-    // Use IntersectionObserver with a 200px early margin
     if ('IntersectionObserver' in window) {
       scrollObserver = new IntersectionObserver(
         (entries) => {
@@ -80,7 +91,6 @@ export default function AdSense({
       )
       scrollObserver.observe(el)
     } else {
-      // Fallback for older browsers — push immediately
       push()
     }
 
@@ -90,12 +100,18 @@ export default function AdSense({
         scrollObserver.disconnect()
       }
     }
-  }, [])
+  }, [canRender])
 
-  if (!ADSENSE_APPROVED || isUnfilled) return null
+  if (!canRender || isUnfilled) return null
 
   return (
-    <div className={`adsense-container ${className}`}>
+    <aside
+      aria-label="Advertisement"
+      className={`adsense-container my-6 max-w-full overflow-hidden ${className}`}
+    >
+      <p className="mb-2 select-none text-center text-[10px] font-semibold uppercase tracking-[0.2em] text-slate-400">
+        Advertisement
+      </p>
       <ins
         ref={adRef}
         className="adsbygoogle"
@@ -106,7 +122,7 @@ export default function AdSense({
         {...(adLayout ? { 'data-ad-layout': adLayout } : {})}
         data-full-width-responsive="true"
       />
-    </div>
+    </aside>
   )
 }
 
