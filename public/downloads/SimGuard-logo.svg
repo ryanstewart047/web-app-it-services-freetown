@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="240" viewBox="0 0 640 240" role="img" aria-labelledby="title desc">
+  <title id="title">SimGuard</title>
+  <desc id="desc">A teal shield holding a SIM card and checkmark beside the SimGuard name.</desc>
+  <rect width="640" height="240" rx="32" fill="#0B1F3A"/>
+  <g transform="translate(32 32)">
+    <path d="M88 8 152 30v48c0 40-24 69-64 86-40-17-64-46-64-86V30L88 8Z" fill="#38D6C5"/>
+    <path d="M64 42h37l19 19v49H56V50l8-8Z" fill="#0B1F3A"/>
+    <path d="M70 62h44v31H70z" fill="#fff"/>
+    <path d="M78 68h10v8H78zm18 0h10v8H96zM78 81h10v7H78zm18 0h10v7H96z" fill="#38D6C5"/>
+    <path d="m70 108 12 12 32-27 7 9-39 33-20-20 8-7Z" fill="#fff"/>
+  </g>
+  <text x="230" y="137" fill="#fff" font-family="Arial, Helvetica, sans-serif" font-size="54" font-weight="700" letter-spacing="1">SimGuard</text>
+  <text x="233" y="176" fill="#38D6C5" font-family="Arial, Helvetica, sans-serif" font-size="19" letter-spacing="3">SIM CHANGE ALERTS</text>
+</svg>
