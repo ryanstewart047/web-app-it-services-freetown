@@ -27,7 +27,7 @@ export default function SimGuardDownloadPage() {
                 Get an email when SimGuard detects a change to the active SIM subscriptions on your phone.
               </p>
               <a
-                href="/downloads/SimGuard.apk"
+                href="/api/simguard/download"
                 download="SimGuard.apk"
                 className="mt-7 inline-flex items-center justify-center gap-3 rounded-xl bg-[#38D6C5] px-6 py-4 font-extrabold text-[#0B1F3A] shadow-lg transition hover:bg-teal-300 focus:outline-none focus:ring-4 focus:ring-teal-200"
               >
