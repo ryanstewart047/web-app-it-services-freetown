@@ -41,8 +41,13 @@ export default function DownloadCount() {
       </button>
       <p className="mt-3 text-sm text-slate-300">Android 8.0 or later · APK install</p>
       {count !== null && (
-        <p className="mt-3 text-sm text-slate-300">
-          {count.toLocaleString()} download button clicks
+        <p
+          aria-label={`Downloads: ${count.toLocaleString()}`}
+          title="Downloads"
+          className="mt-3 flex items-center gap-2 text-sm text-slate-300"
+        >
+          <span aria-hidden="true">⬇</span>
+          <span>{count.toLocaleString()}</span>
         </p>
       )}
     </>
