@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import Image from 'next/image'
-import Link from 'next/link'
 import DownloadCount from './DownloadCount'
+import { MailCheck, Send, ShieldAlert } from 'lucide-react'
 
 const siteUrl = 'https://www.itservicesfreetown.com'
 const pageUrl = `${siteUrl}/simguard`
@@ -30,16 +30,18 @@ export const metadata: Metadata = {
     siteName: 'BridgeTech IT Services',
     images: [
       {
-        url: '/downloads/SimGuard-logo.svg',
-        alt: 'SimGuard Android SIM change alert app',
+        url: `${siteUrl}/downloads/simguard-sim-change-hero.jpg`,
+        width: 1376,
+        height: 768,
+        alt: 'SimGuard SIM change alert app shown on an Android phone',
       },
     ],
   },
   twitter: {
-    card: 'summary',
+    card: 'summary_large_image',
     title: pageTitle,
     description: pageDescription,
-    images: ['/downloads/SimGuard-logo.svg'],
+    images: [`${siteUrl}/downloads/simguard-sim-change-hero.jpg`],
   },
 }
 
@@ -71,17 +73,17 @@ const features = [
   {
     title: 'SIM change notifications',
     description: 'Receive an email when the active SIM subscription information changes.',
-    icon: 'fa-shield-halved',
+    icon: ShieldAlert,
   },
   {
     title: 'Test email on demand',
     description: 'Use the test button to confirm your SMTP settings before relying on alerts.',
-    icon: 'fa-paper-plane',
+    icon: Send,
   },
   {
     title: 'Your own sender settings',
     description: 'Configure your own email provider and app password inside the app. Do not share credentials.',
-    icon: 'fa-envelope-circle-check',
+    icon: MailCheck,
   },
 ]
 
@@ -94,7 +96,7 @@ const softwareApplicationJsonLd = {
   description: pageDescription,
   url: pageUrl,
   downloadUrl: `${siteUrl}/api/simguard/download`,
-  image: `${siteUrl}/downloads/SimGuard-logo.svg`,
+  image: `${siteUrl}/downloads/simguard-sim-change-hero.jpg`,
   offers: {
     '@type': 'Offer',
     price: '0',
@@ -113,18 +115,8 @@ export default function SimGuardDownloadPage() {
       <section className="relative isolate bg-[#071a34] text-white">
         <div className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_80%_15%,rgba(56,214,197,0.2),transparent_35%),radial-gradient(ellipse_at_5%_90%,rgba(38,87,151,0.28),transparent_40%)]" />
         <div className="mx-auto max-w-7xl px-5 pb-16 pt-8 sm:px-8 sm:pb-20 lg:px-10 lg:pt-10">
-          <nav aria-label="Breadcrumb" className="mb-10 text-sm text-slate-300">
-            <Link href="/" className="transition hover:text-white">Home</Link>
-            <span className="mx-2 text-slate-500">/</span>
-            <span aria-current="page" className="text-white">SimGuard</span>
-          </nav>
-
           <div className="grid items-center gap-12 lg:grid-cols-[1.08fr_0.92fr] lg:gap-16">
             <div className="max-w-2xl">
-              <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-teal-300/25 bg-teal-300/10 px-3.5 py-2 text-xs font-semibold uppercase tracking-[0.15em] text-teal-200">
-                <span className="h-2 w-2 rounded-full bg-teal-300" />
-                Android SIM change alerts
-              </div>
               <h1 className="text-4xl font-bold leading-tight tracking-tight sm:text-5xl lg:text-6xl">
                 Know when your SIM setup changes.
               </h1>
@@ -223,7 +215,7 @@ export default function SimGuardDownloadPage() {
             {features.map((feature) => (
               <article key={feature.title} className="rounded-2xl bg-[#f5f7fb] p-5">
                 <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#0b1f3a] text-teal-200">
-                  <i className={`fas ${feature.icon}`} aria-hidden="true" />
+                  <feature.icon className="h-5 w-5" strokeWidth={2} aria-hidden="true" />
                 </span>
                 <h3 className="mt-4 font-bold">{feature.title}</h3>
                 <p className="mt-2 text-sm leading-6 text-slate-600">{feature.description}</p>
