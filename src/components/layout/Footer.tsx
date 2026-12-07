@@ -590,6 +590,12 @@ export default function Footer() {
                 </Link>
               </li>
               <li>
+                <Link href="/simguard" className="text-gray-200 hover:text-teal-300 transition-colors text-sm flex items-center group">
+                  <i className="fas fa-shield-alt mr-3 text-teal-400 w-4"></i>
+                  <span className="group-hover:translate-x-1 transition-transform">SimGuard Android App</span>
+                </Link>
+              </li>
+              <li>
                 <Link href="/book-appointment" className="text-gray-200 hover:text-red-400 transition-colors text-sm flex items-center group">
                   <i className="fas fa-calendar-alt mr-3 text-red-500 w-4"></i>
                   <span className="group-hover:translate-x-1 transition-transform">Book Appointment</span>
