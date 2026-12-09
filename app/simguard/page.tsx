@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import Image from 'next/image'
+import Link from 'next/link'
 import DownloadCount from './DownloadCount'
-import { MailCheck, Send, ShieldAlert } from 'lucide-react'
 
 const siteUrl = 'https://www.itservicesfreetown.com'
 const pageUrl = `${siteUrl}/simguard`
@@ -30,18 +30,16 @@ export const metadata: Metadata = {
     siteName: 'BridgeTech IT Services',
     images: [
       {
-        url: `${siteUrl}/downloads/simguard-sim-change-hero.jpg`,
-        width: 1376,
-        height: 768,
-        alt: 'SimGuard SIM change alert app shown on an Android phone',
+        url: '/downloads/SimGuard-logo.svg',
+        alt: 'SimGuard Android SIM change alert app',
       },
     ],
   },
   twitter: {
-    card: 'summary_large_image',
+    card: 'summary',
     title: pageTitle,
     description: pageDescription,
-    images: [`${siteUrl}/downloads/simguard-sim-change-hero.jpg`],
+    images: ['/downloads/SimGuard-logo.svg'],
   },
 }
 
@@ -64,7 +62,7 @@ const steps = [
     number: '03',
     title: 'Receive an email alert',
     description:
-      'SimGuard sends a report to your trusted email address using the sender account you configure in the app.',
+      'SimGuard sends a report to your verified trusted email. Sender credentials stay on the website server and are not stored in the APK.',
     icon: 'fa-envelope',
   },
 ]
@@ -73,17 +71,17 @@ const features = [
   {
     title: 'SIM change notifications',
     description: 'Receive an email when the active SIM subscription information changes.',
-    icon: ShieldAlert,
+    icon: 'fa-shield-halved',
   },
   {
     title: 'Test email on demand',
-    description: 'Use the test button to confirm your SMTP settings before relying on alerts.',
-    icon: Send,
+    description: 'Use the test button to confirm email delivery to your verified trusted inbox.',
+    icon: 'fa-paper-plane',
   },
   {
-    title: 'Your own sender settings',
-    description: 'Configure your own email provider and app password inside the app. Do not share credentials.',
-    icon: MailCheck,
+    title: 'Private email delivery',
+    description: 'Sender credentials stay on the website server and are never stored in the app.',
+    icon: 'fa-envelope-circle-check',
   },
 ]
 
@@ -96,7 +94,7 @@ const softwareApplicationJsonLd = {
   description: pageDescription,
   url: pageUrl,
   downloadUrl: `${siteUrl}/api/simguard/download`,
-  image: `${siteUrl}/downloads/simguard-sim-change-hero.jpg`,
+  image: `${siteUrl}/downloads/SimGuard-logo.svg`,
   offers: {
     '@type': 'Offer',
     price: '0',
@@ -115,8 +113,18 @@ export default function SimGuardDownloadPage() {
       <section className="relative isolate bg-[#071a34] text-white">
         <div className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_80%_15%,rgba(56,214,197,0.2),transparent_35%),radial-gradient(ellipse_at_5%_90%,rgba(38,87,151,0.28),transparent_40%)]" />
         <div className="mx-auto max-w-7xl px-5 pb-16 pt-8 sm:px-8 sm:pb-20 lg:px-10 lg:pt-10">
+          <nav aria-label="Breadcrumb" className="mb-10 text-sm text-slate-300">
+            <Link href="/" className="transition hover:text-white">Home</Link>
+            <span className="mx-2 text-slate-500">/</span>
+            <span aria-current="page" className="text-white">SimGuard</span>
+          </nav>
+
           <div className="grid items-center gap-12 lg:grid-cols-[1.08fr_0.92fr] lg:gap-16">
             <div className="max-w-2xl">
+              <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-teal-300/25 bg-teal-300/10 px-3.5 py-2 text-xs font-semibold uppercase tracking-[0.15em] text-teal-200">
+                <span className="h-2 w-2 rounded-full bg-teal-300" />
+                Android SIM change alerts
+              </div>
               <h1 className="text-4xl font-bold leading-tight tracking-tight sm:text-5xl lg:text-6xl">
                 Know when your SIM setup changes.
               </h1>
@@ -136,20 +144,60 @@ export default function SimGuardDownloadPage() {
               </div>
             </div>
 
-            <figure className="relative mx-auto w-full max-w-[560px] overflow-hidden rounded-[2rem] border border-white/10 bg-white/5 shadow-2xl">
-              <Image
-                src="/downloads/simguard-sim-change-hero.jpg"
-                alt="Illustrative photo of a person checking a SIM change alert on an Android phone"
-                width={1376}
-                height={768}
-                priority
-                unoptimized
-                className="h-auto w-full object-cover"
-              />
-              <figcaption className="border-t border-white/10 px-5 py-3 text-center text-xs leading-5 text-slate-300">
-                Illustrative image. SIM details available to the app depend on the device, Android version, and carrier.
-              </figcaption>
-            </figure>
+            <div className="relative mx-auto w-full max-w-[520px]">
+              <div className="absolute -inset-5 rounded-[2.5rem] bg-teal-300/10 blur-2xl" />
+              <div className="relative rounded-[2rem] border border-white/10 bg-white/[0.07] p-5 shadow-2xl backdrop-blur sm:p-7">
+                <div className="mb-5 flex items-center justify-between">
+                  <div>
+                    <p className="text-xs font-semibold uppercase tracking-[0.18em] text-teal-200">Illustrative app preview</p>
+                    <p className="mt-1 text-sm text-slate-300">SIM status overview</p>
+                  </div>
+                  <span className="rounded-full border border-emerald-300/20 bg-emerald-300/10 px-3 py-1 text-xs font-semibold text-emerald-200">Monitoring</span>
+                </div>
+                <div className="rounded-[1.5rem] bg-[#f8fafc] p-5 text-slate-900 sm:p-6">
+                  <div className="flex items-center gap-4 border-b border-slate-200 pb-5">
+                    <Image
+                      src="/downloads/SimGuard-logo.svg"
+                      alt="SimGuard shield and SIM card logo"
+                      width={84}
+                      height={56}
+                      unoptimized
+                      className="h-14 w-[84px] rounded-xl object-contain"
+                    />
+                    <div>
+                      <p className="text-lg font-bold">SimGuard</p>
+                      <p className="text-sm text-slate-500">Device protection status</p>
+                    </div>
+                    <span className="ml-auto flex h-10 w-10 items-center justify-center rounded-full bg-emerald-100 text-emerald-700">
+                      <i className="fas fa-check" aria-hidden="true" />
+                    </span>
+                  </div>
+
+                  <div className="mt-5 grid grid-cols-2 gap-3">
+                    <div className="rounded-xl border border-slate-200 bg-white p-4">
+                      <p className="text-xs font-medium uppercase tracking-wide text-slate-500">SIM baseline</p>
+                      <p className="mt-2 flex items-center gap-2 font-semibold">
+                        <span className="h-2 w-2 rounded-full bg-emerald-500" /> Saved
+                      </p>
+                    </div>
+                    <div className="rounded-xl border border-slate-200 bg-white p-4">
+                      <p className="text-xs font-medium uppercase tracking-wide text-slate-500">Email alerts</p>
+                      <p className="mt-2 flex items-center gap-2 font-semibold">
+                        <i className="fas fa-envelope text-blue-600" aria-hidden="true" /> Configured
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="mt-3 rounded-xl border border-teal-100 bg-teal-50 p-4">
+                    <p className="text-sm font-semibold text-teal-950">Ready to send a test?</p>
+                    <p className="mt-1 text-sm leading-6 text-teal-900/80">Send a test email whenever you choose to verify delivery.</p>
+                  </div>
+                </div>
+                <p className="mt-4 text-center text-xs leading-5 text-slate-400">
+                  Interface preview for illustration. Available SIM details vary by Android version and carrier.
+                </p>
+              </div>
+            </div>
           </div>
         </div>
       </section>
@@ -177,31 +225,6 @@ export default function SimGuardDownloadPage() {
         </div>
       </section>
 
-      <section className="bg-[#eaf0f7]">
-        <div className="mx-auto grid max-w-7xl items-center gap-8 px-5 py-14 sm:px-8 lg:grid-cols-[1.05fr_0.95fr] lg:px-10 lg:py-16">
-          <figure className="overflow-hidden rounded-3xl bg-white shadow-xl">
-            <Image
-              src="/downloads/simguard-email-alert.jpg"
-              alt="Illustrative smartphone and laptop showing a SIM change email alert"
-              width={1376}
-              height={768}
-              unoptimized
-              className="h-auto w-full object-cover"
-            />
-            <figcaption className="px-4 py-3 text-center text-xs leading-5 text-slate-500">
-              Illustrative image. SimGuard only reports SIM details Android makes available.
-            </figcaption>
-          </figure>
-          <div className="max-w-xl">
-            <p className="text-sm font-bold uppercase tracking-[0.16em] text-teal-700">Stay informed</p>
-            <h2 className="mt-3 text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">A change alert, sent to an inbox you choose.</h2>
-            <p className="mt-4 leading-7 text-slate-600">
-              Configure the email account you control, verify delivery with the test button, and let SimGuard notify you when Android reports a change to active SIM subscriptions.
-            </p>
-          </div>
-        </div>
-      </section>
-
       <section className="border-y border-slate-200 bg-white">
         <div className="mx-auto grid max-w-7xl gap-10 px-5 py-16 sm:px-8 lg:grid-cols-[0.8fr_1.2fr] lg:px-10 lg:py-20">
           <div>
@@ -215,7 +238,7 @@ export default function SimGuardDownloadPage() {
             {features.map((feature) => (
               <article key={feature.title} className="rounded-2xl bg-[#f5f7fb] p-5">
                 <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#0b1f3a] text-teal-200">
-                  <feature.icon className="h-5 w-5" strokeWidth={2} aria-hidden="true" />
+                  <i className={`fas ${feature.icon}`} aria-hidden="true" />
                 </span>
                 <h3 className="mt-4 font-bold">{feature.title}</h3>
                 <p className="mt-2 text-sm leading-6 text-slate-600">{feature.description}</p>
@@ -238,8 +261,8 @@ export default function SimGuardDownloadPage() {
             {[
               'Download the APK and open it from your Downloads folder.',
               'If prompted, allow your browser or Files app to install unknown apps, then return to the installer.',
-              'Open SimGuard, enter your trusted recipient and your own SMTP sender settings, then save the configuration.',
-              'Grant the permissions Android requests and tap Send test email to verify your setup.',
+              'Open SimGuard, enter your trusted recipient email, and tap Send verification code.',
+              'Enter the emailed code, verify your address, grant Android permissions, then tap Send test email.',
             ].map((step, index) => (
               <li key={step} className="flex gap-4 rounded-xl border border-slate-200 bg-white p-4">
                 <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#0b1f3a] text-sm font-bold text-white">{index + 1}</span>

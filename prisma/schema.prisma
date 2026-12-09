@@ -795,3 +795,30 @@ model JobApplication {
   @@index([createdAt(sort: Desc)])
   @@map("job_applications")
 }
+
+model SimGuardEmailChallenge {
+  id         String    @id
+  email      String
+  codeHash   String
+  ipHash     String
+  createdAt  DateTime  @default(now())
+  expiresAt  DateTime
+  attempts   Int       @default(0)
+  consumedAt DateTime?
+
+  @@index([email, createdAt])
+  @@index([ipHash, createdAt])
+  @@map("simguard_email_challenges")
+}
+
+model SimGuardDevice {
+  id          String    @id @default(cuid())
+  tokenId     String    @unique
+  email       String
+  createdAt   DateTime  @default(now())
+  lastAlertAt DateTime?
+  lastTestAt  DateTime?
+
+  @@index([email])
+  @@map("simguard_devices")
+}

@@ -1,0 +1,1 @@
+-- No schema change is needed; SimGuard clicks use the existing AnalyticsVisitor table.
