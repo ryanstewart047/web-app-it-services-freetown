@@ -2,6 +2,8 @@ import type { Metadata } from 'next'
 import Image from 'next/image'
 import Link from 'next/link'
 import DownloadCount from './DownloadCount'
+import ReleaseDownloadButton from './ReleaseDownloadButton'
+import { simGuardReleases } from './releases'
 
 const siteUrl = 'https://www.itservicesfreetown.com'
 const pageUrl = `${siteUrl}/simguard`
@@ -270,6 +272,50 @@ export default function SimGuardDownloadPage() {
               </li>
             ))}
           </ol>
+        </div>
+      </section>
+
+      <section className="border-y border-slate-200 bg-white">
+        <div className="mx-auto max-w-7xl px-5 py-16 sm:px-8 lg:px-10">
+          <p className="text-sm font-bold uppercase tracking-[0.16em] text-teal-700">Downloads</p>
+          <h2 className="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">SimGuard APK releases</h2>
+          <p className="mt-4 max-w-2xl leading-7 text-slate-600">
+            Choose the latest version or download an earlier release. Older APKs remain available here.
+          </p>
+          <div className="mt-8 overflow-x-auto rounded-2xl border border-slate-200">
+            <table className="w-full min-w-[680px] border-collapse text-left">
+              <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
+                <tr>
+                  <th scope="col" className="px-5 py-4 font-semibold">Release</th>
+                  <th scope="col" className="px-5 py-4 font-semibold">Date</th>
+                  <th scope="col" className="px-5 py-4 font-semibold">What’s included</th>
+                  <th scope="col" className="px-5 py-4 font-semibold">APK</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-200">
+                {simGuardReleases.map((release, index) => {
+                  const isLatest = index === 0
+                  return (
+                    <tr key={release.id} className={isLatest ? 'bg-teal-50/60' : 'bg-white'}>
+                      <th scope="row" className="px-5 py-5 font-semibold text-slate-900">
+                        <span>Version {release.version}</span>
+                        {isLatest && (
+                          <span className="ml-2 inline-flex rounded-full bg-teal-100 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide text-teal-800">
+                            Latest
+                          </span>
+                        )}
+                      </th>
+                      <td className="px-5 py-5 text-sm text-slate-600">{release.releasedAt}</td>
+                      <td className="max-w-md px-5 py-5 text-sm leading-6 text-slate-600">{release.notes}</td>
+                      <td className="px-5 py-5">
+                        <ReleaseDownloadButton releaseId={release.id} latest={isLatest} />
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
         </div>
       </section>
 
