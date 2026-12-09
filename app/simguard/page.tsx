@@ -1,9 +1,9 @@
 import type { Metadata } from 'next'
 import Image from 'next/image'
-import Link from 'next/link'
 import DownloadCount from './DownloadCount'
 import ReleaseDownloadButton from './ReleaseDownloadButton'
 import { simGuardReleases } from './releases'
+import { ArrowLeftRight, Check, Info, Mail, MailCheck, Send, ShieldCheck, Smartphone } from 'lucide-react'
 
 const siteUrl = 'https://www.itservicesfreetown.com'
 const pageUrl = `${siteUrl}/simguard`
@@ -32,7 +32,9 @@ export const metadata: Metadata = {
     siteName: 'BridgeTech IT Services',
     images: [
       {
-        url: '/downloads/SimGuard-logo.svg',
+        url: `${pageUrl}/opengraph-image`,
+        width: 1200,
+        height: 630,
         alt: 'SimGuard Android SIM change alert app',
       },
     ],
@@ -41,7 +43,7 @@ export const metadata: Metadata = {
     card: 'summary',
     title: pageTitle,
     description: pageDescription,
-    images: ['/downloads/SimGuard-logo.svg'],
+    images: [`${pageUrl}/opengraph-image`],
   },
 }
 
@@ -51,21 +53,21 @@ const steps = [
     title: 'Set your SIM baseline',
     description:
       'Install SimGuard and save the SIM subscriptions currently active on your phone. The first baseline is recorded without sending an alert.',
-    icon: 'fa-mobile-screen-button',
+    icon: Smartphone,
   },
   {
     number: '02',
     title: 'Detect a subscription change',
     description:
       'If Android reports a different active SIM subscription, SimGuard compares it with the saved baseline.',
-    icon: 'fa-arrows-rotate',
+    icon: ArrowLeftRight,
   },
   {
     number: '03',
     title: 'Receive an email alert',
     description:
       'SimGuard sends a report to your verified trusted email. Sender credentials stay on the website server and are not stored in the APK.',
-    icon: 'fa-envelope',
+    icon: Mail,
   },
 ]
 
@@ -73,17 +75,17 @@ const features = [
   {
     title: 'SIM change notifications',
     description: 'Receive an email when the active SIM subscription information changes.',
-    icon: 'fa-shield-halved',
+    icon: ShieldCheck,
   },
   {
     title: 'Test email on demand',
     description: 'Use the test button to confirm email delivery to your verified trusted inbox.',
-    icon: 'fa-paper-plane',
+    icon: Send,
   },
   {
     title: 'Private email delivery',
     description: 'Sender credentials stay on the website server and are never stored in the app.',
-    icon: 'fa-envelope-circle-check',
+    icon: MailCheck,
   },
 ]
 
@@ -114,19 +116,10 @@ export default function SimGuardDownloadPage() {
     <main className="min-h-screen overflow-hidden bg-[#f5f7fb] text-slate-900">
       <section className="relative isolate bg-[#071a34] text-white">
         <div className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_80%_15%,rgba(56,214,197,0.2),transparent_35%),radial-gradient(ellipse_at_5%_90%,rgba(38,87,151,0.28),transparent_40%)]" />
-        <div className="mx-auto max-w-7xl px-5 pb-16 pt-8 sm:px-8 sm:pb-20 lg:px-10 lg:pt-10">
-          <nav aria-label="Breadcrumb" className="mb-10 text-sm text-slate-300">
-            <Link href="/" className="transition hover:text-white">Home</Link>
-            <span className="mx-2 text-slate-500">/</span>
-            <span aria-current="page" className="text-white">SimGuard</span>
-          </nav>
+        <div className="mx-auto max-w-7xl px-5 pb-16 pt-12 sm:px-8 sm:pb-20 lg:px-10 lg:pt-14">
 
           <div className="grid items-center gap-12 lg:grid-cols-[1.08fr_0.92fr] lg:gap-16">
             <div className="max-w-2xl">
-              <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-teal-300/25 bg-teal-300/10 px-3.5 py-2 text-xs font-semibold uppercase tracking-[0.15em] text-teal-200">
-                <span className="h-2 w-2 rounded-full bg-teal-300" />
-                Android SIM change alerts
-              </div>
               <h1 className="text-4xl font-bold leading-tight tracking-tight sm:text-5xl lg:text-6xl">
                 Know when your SIM setup changes.
               </h1>
@@ -141,8 +134,8 @@ export default function SimGuardDownloadPage() {
                 For Android 8.0 and later <span className="px-2 text-slate-600">·</span> Direct APK install
               </p>
               <div className="mt-8 flex flex-wrap gap-x-6 gap-y-3 text-sm text-slate-300">
-                <span className="inline-flex items-center gap-2"><i className="fas fa-check text-teal-300" /> Test email only when requested</span>
-                <span className="inline-flex items-center gap-2"><i className="fas fa-check text-teal-300" /> Your email account, your settings</span>
+                <span className="inline-flex items-center gap-2"><Check className="h-4 w-4 text-teal-300" aria-hidden="true" /> Test email only when requested</span>
+                <span className="inline-flex items-center gap-2"><Check className="h-4 w-4 text-teal-300" aria-hidden="true" /> Your email account, your settings</span>
               </div>
             </div>
 
@@ -171,7 +164,7 @@ export default function SimGuardDownloadPage() {
                       <p className="text-sm text-slate-500">Device protection status</p>
                     </div>
                     <span className="ml-auto flex h-10 w-10 items-center justify-center rounded-full bg-emerald-100 text-emerald-700">
-                      <i className="fas fa-check" aria-hidden="true" />
+                      <Check className="h-5 w-5" aria-hidden="true" />
                     </span>
                   </div>
 
@@ -185,7 +178,7 @@ export default function SimGuardDownloadPage() {
                     <div className="rounded-xl border border-slate-200 bg-white p-4">
                       <p className="text-xs font-medium uppercase tracking-wide text-slate-500">Email alerts</p>
                       <p className="mt-2 flex items-center gap-2 font-semibold">
-                        <i className="fas fa-envelope text-blue-600" aria-hidden="true" /> Configured
+                        <Mail className="h-4 w-4 text-blue-600" aria-hidden="true" /> Configured
                       </p>
                     </div>
                   </div>
@@ -212,18 +205,21 @@ export default function SimGuardDownloadPage() {
         </div>
 
         <div className="mt-9 grid gap-5 md:grid-cols-3">
-          {steps.map((step) => (
-            <article key={step.number} className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-              <div className="flex items-center justify-between">
-                <span className="text-sm font-bold tracking-[0.15em] text-teal-700">{step.number}</span>
-                <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-teal-50 text-teal-700">
-                  <i className={`fas ${step.icon} text-lg`} aria-hidden="true" />
-                </span>
-              </div>
-              <h3 className="mt-5 text-lg font-bold">{step.title}</h3>
-              <p className="mt-2 leading-7 text-slate-600">{step.description}</p>
-            </article>
-          ))}
+          {steps.map((step) => {
+            const StepIcon = step.icon
+            return (
+              <article key={step.number} className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+                <div className="flex items-center justify-between">
+                  <span className="text-sm font-bold tracking-[0.15em] text-teal-700">{step.number}</span>
+                  <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-teal-50 text-teal-700">
+                    <StepIcon className="h-5 w-5" strokeWidth={2} aria-hidden="true" />
+                  </span>
+                </div>
+                <h3 className="mt-5 text-lg font-bold">{step.title}</h3>
+                <p className="mt-2 leading-7 text-slate-600">{step.description}</p>
+              </article>
+            )
+          })}
         </div>
       </section>
 
@@ -237,15 +233,18 @@ export default function SimGuardDownloadPage() {
             </p>
           </div>
           <div className="grid gap-4 sm:grid-cols-3">
-            {features.map((feature) => (
-              <article key={feature.title} className="rounded-2xl bg-[#f5f7fb] p-5">
-                <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#0b1f3a] text-teal-200">
-                  <i className={`fas ${feature.icon}`} aria-hidden="true" />
-                </span>
-                <h3 className="mt-4 font-bold">{feature.title}</h3>
-                <p className="mt-2 text-sm leading-6 text-slate-600">{feature.description}</p>
-              </article>
-            ))}
+            {features.map((feature) => {
+              const FeatureIcon = feature.icon
+              return (
+                <article key={feature.title} className="rounded-2xl bg-[#f5f7fb] p-5">
+                  <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#0b1f3a] text-teal-200">
+                    <FeatureIcon className="h-5 w-5" strokeWidth={2} aria-hidden="true" />
+                  </span>
+                  <h3 className="mt-4 font-bold">{feature.title}</h3>
+                  <p className="mt-2 text-sm leading-6 text-slate-600">{feature.description}</p>
+                </article>
+              )
+            })}
           </div>
         </div>
       </section>
@@ -323,7 +322,7 @@ export default function SimGuardDownloadPage() {
         <div className="rounded-2xl border border-amber-200 bg-amber-50 p-6 sm:p-8">
           <div className="flex items-start gap-4">
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-800">
-              <i className="fas fa-circle-info" aria-hidden="true" />
+              <Info className="h-5 w-5" aria-hidden="true" />
             </span>
             <div>
               <h2 className="text-lg font-bold text-amber-950">Android and carrier limits</h2>
