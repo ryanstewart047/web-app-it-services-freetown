@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import Image from 'next/image'
 import DownloadCount from './DownloadCount'
 import ReleaseDownloadButton from './ReleaseDownloadButton'
+import VideoActions from './VideoActions'
 import { simGuardReleases } from './releases'
 import { ArrowLeftRight, Check, Info, Mail, MailCheck, Send, ShieldCheck, Smartphone } from 'lucide-react'
 
@@ -269,6 +270,31 @@ export default function SimGuardDownloadPage() {
               </div>
             </article>
           </div>
+        </div>
+      </section>
+
+      <section aria-labelledby="simguard-video-heading" className="border-y border-slate-200 bg-white">
+        <div className="mx-auto grid max-w-7xl gap-8 px-5 py-16 sm:px-8 lg:grid-cols-[0.75fr_1.25fr] lg:items-center lg:px-10 lg:py-20">
+          <div>
+            <p className="text-sm font-bold uppercase tracking-[0.16em] text-teal-700">SimGuard explainer</p>
+            <h2 id="simguard-video-heading" className="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">
+              See how SIM change alerts work.
+            </h2>
+            <p className="mt-4 leading-7 text-slate-600">
+              Watch the short animated overview, share the video directly, or download a copy to keep.
+            </p>
+            <VideoActions />
+          </div>
+          <video
+            className="aspect-video w-full rounded-2xl bg-slate-950 shadow-lg"
+            controls
+            playsInline
+            preload="metadata"
+            aria-label="SimGuard animated explainer video"
+          >
+            <source src="/downloads/simguard-explainer.mp4" type="video/mp4" />
+            Your browser does not support embedded video. Use the download link to watch it.
+          </video>
         </div>
       </section>
 
