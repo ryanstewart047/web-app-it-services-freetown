@@ -3,12 +3,13 @@
 import { useState } from 'react'
 
 const videoPath = '/downloads/simguard-explainer.mp4'
+const previewPath = '/simguard/video'
 
-export default function VideoActions() {
+export default function VideoActions({ showPreviewLink = false }: { showPreviewLink?: boolean }) {
   const [copied, setCopied] = useState(false)
 
   async function shareVideo() {
-    const url = new URL(videoPath, window.location.origin).toString()
+    const url = new URL(previewPath, window.location.origin).toString()
 
     if (navigator.share) {
       try {
@@ -37,16 +38,11 @@ export default function VideoActions() {
       >
         {copied ? 'Link copied' : 'Share video'}
       </button>
-      <a
-        href={videoPath}
-        download="SimGuard-explainer.mp4"
-        className="rounded-xl border border-slate-300 px-5 py-3 font-semibold text-slate-900 transition hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
-      >
-        Download video
-      </a>
-      <a href={videoPath} target="_blank" rel="noreferrer" className="text-sm font-medium text-teal-800 underline underline-offset-4">
-        Open direct video link
-      </a>
+      {showPreviewLink && (
+        <a href={previewPath} className="text-sm font-medium text-teal-800 underline underline-offset-4">
+          Open video preview
+        </a>
+      )}
     </div>
   )
 }

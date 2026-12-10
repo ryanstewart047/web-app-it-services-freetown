@@ -283,7 +283,7 @@ export default function SimGuardDownloadPage() {
             <p className="mt-4 leading-7 text-slate-600">
               Watch the short animated overview, share the video directly, or download a copy to keep.
             </p>
-            <VideoActions />
+            <VideoActions showPreviewLink />
           </div>
           <video
             className="aspect-video w-full rounded-2xl bg-slate-950 shadow-lg"
