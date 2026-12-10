@@ -281,7 +281,7 @@ export default function SimGuardDownloadPage() {
               See how SIM change alerts work.
             </h2>
             <p className="mt-4 leading-7 text-slate-600">
-              Watch the short animated overview, share the video directly, or download a copy to keep.
+              Watch the short animated overview, share its preview page, or open the video directly on your device.
             </p>
             <VideoActions showPreviewLink />
           </div>

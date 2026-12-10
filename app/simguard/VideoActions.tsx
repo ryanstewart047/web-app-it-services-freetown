@@ -2,7 +2,6 @@
 
 import { useState } from 'react'
 
-const videoPath = '/downloads/simguard-explainer.mp4'
 const previewPath = '/simguard/video'
 
 export default function VideoActions({ showPreviewLink = false }: { showPreviewLink?: boolean }) {

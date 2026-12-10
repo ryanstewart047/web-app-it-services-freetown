@@ -64,11 +64,19 @@ export default function SimGuardVideoPage() {
             aria-label="SimGuard animated explainer video"
           >
             <source src="/downloads/simguard-explainer.mp4" type="video/mp4" />
-            Your browser does not support embedded video. Download it to watch.
+            Your browser does not support embedded video. Open the video file to watch it.
           </video>
           <VideoActions />
+          <a
+            href="/downloads/simguard-explainer.mp4"
+            target="_blank"
+            rel="noreferrer"
+            className="mt-4 inline-flex min-h-11 items-center justify-center rounded-xl border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-900 transition hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
+          >
+            Play video on this device
+          </a>
           <p className="mt-4 text-xs leading-5 text-slate-500">
-            This video is hosted by SimGuard and plays directly in your browser.
+            Hosted by SimGuard; the preview plays in the page, or open the video file in your device browser.
           </p>
         </div>
       </article>
