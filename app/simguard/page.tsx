@@ -9,7 +9,7 @@ const siteUrl = 'https://www.itservicesfreetown.com'
 const pageUrl = `${siteUrl}/simguard`
 const pageTitle = 'SimGuard SIM Change Alerts for Android'
 const pageDescription =
-  'Download SimGuard for Android. Get email alerts when active SIM subscriptions change, test email delivery, and follow the step-by-step installation guide.'
+  'Download SimGuard for Android. Get email alerts when active SIM subscriptions change, optionally include a location fix, test email delivery, and follow the installation guide.'
 
 export const metadata: Metadata = {
   title: pageTitle,
@@ -107,6 +107,8 @@ const softwareApplicationJsonLd = {
   featureList: [
     'Email alerts for active SIM subscription changes',
     'Manual test email',
+    'Optional location fix with reported accuracy and capture time',
+    'Google Find Hub link for owner-controlled device security',
     'Android app installation guide',
   ],
 }
@@ -220,6 +222,50 @@ export default function SimGuardDownloadPage() {
               </article>
             )
           })}
+        </div>
+      </section>
+
+      <section aria-labelledby="simguard-gallery-heading" className="bg-[#eef3f8]">
+        <div className="mx-auto max-w-7xl px-5 py-16 sm:px-8 lg:px-10 lg:py-20">
+          <div className="max-w-2xl">
+            <p className="text-sm font-bold uppercase tracking-[0.16em] text-teal-700">See it in action</p>
+            <h2 id="simguard-gallery-heading" className="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">
+              From SIM change to email alert
+            </h2>
+            <p className="mt-4 leading-7 text-slate-600">
+              These illustrations show how SimGuard reports a subscription change and delivers an alert to your trusted inbox.
+            </p>
+          </div>
+          <div className="mt-9 grid gap-6 lg:grid-cols-2">
+            <article className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+              <Image
+                src="/downloads/simguard-sim-change-hero.jpg"
+                alt="Illustration of a phone displaying a SimGuard SIM change alert"
+                width={1376}
+                height={768}
+                className="aspect-video w-full object-cover"
+                sizes="(min-width: 1024px) 50vw, 100vw"
+              />
+              <div className="p-5">
+                <h3 className="font-bold text-slate-900">SIM change detected</h3>
+                <p className="mt-1 text-sm leading-6 text-slate-600">SimGuard compares the current SIM subscription with the saved baseline.</p>
+              </div>
+            </article>
+            <article className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+              <Image
+                src="/downloads/simguard-email-alert.jpg"
+                alt="Illustration of a SimGuard security alert arriving by email"
+                width={1376}
+                height={768}
+                className="aspect-video w-full object-cover"
+                sizes="(min-width: 1024px) 50vw, 100vw"
+              />
+              <div className="p-5">
+                <h3 className="font-bold text-slate-900">Email sent to your trusted inbox</h3>
+                <p className="mt-1 text-sm leading-6 text-slate-600">The alert includes the device report and, if enabled, a location fix with its accuracy and capture time.</p>
+              </div>
+            </article>
+          </div>
         </div>
       </section>
 

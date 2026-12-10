@@ -1,5 +1,12 @@
 export const simGuardReleases = [
   {
+    id: '0.3.0',
+    version: '0.3.0',
+    releasedAt: 'December 9, 2026',
+    filename: 'SimGuard-v0.3.0.apk',
+    notes: 'Optional location sharing with fix accuracy/time and owner-controlled Find Hub links.',
+  },
+  {
     id: '0.2.0',
     version: '0.2.0',
     releasedAt: 'December 8, 2026',

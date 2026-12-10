@@ -53,6 +53,25 @@ export async function POST(request: NextRequest) {
     }
 
     const title = isTest ? 'SimGuard test email' : 'SimGuard SIM change alert'
+    const coordinates = location.match(/Coordinates:\s*(-?\d+(?:\.\d+)?),\s*(-?\d+(?:\.\d+)?)/)
+    const latitude = coordinates ? Number(coordinates[1]) : Number.NaN
+    const longitude = coordinates ? Number(coordinates[2]) : Number.NaN
+    const hasValidCoordinates = Number.isFinite(latitude) && Number.isFinite(longitude) &&
+      latitude >= -90 && latitude <= 90 && longitude >= -180 && longitude <= 180
+    const mapUrl = hasValidCoordinates
+      ? `https://www.google.com/maps/search/?api=1&query=${latitude},${longitude}`
+      : ''
+    const securityLines = isTest
+      ? []
+      : [
+          '',
+          '=== SECURE THIS DEVICE ===',
+          'Open Google Find Hub, sign in to the Google Account on this phone, then choose Mark as lost to lock it:',
+          'https://android.com/find',
+          'For Android factory-reset protection, keep a screen lock and Google Account on the phone:',
+          'https://support.google.com/android/answer/9459346?hl=en',
+          'SimGuard cannot remotely lock the phone or prevent a factory reset.',
+        ]
     const lines = [
       isTest ? 'This is a test message from SimGuard.' : 'A SIM subscription change was detected.',
       '',
@@ -70,10 +89,19 @@ export async function POST(request: NextRequest) {
       '',
       '=== DEVICE ===',
       deviceInfo || '(not available)',
+      ...securityLines,
     ]
     const text = lines.join('\n')
+    const locationLink = mapUrl
+      ? '<p><a href="' + mapUrl + '">Open reported coordinates in Google Maps</a></p>'
+      : ''
+    const securityLinks = isTest
+      ? ''
+      : '<hr><h3>Secure this device</h3>' +
+        '<p><a href="https://android.com/find">Open Google Find Hub to locate the phone or mark it as lost</a>. Sign in with the Google Account already on the phone.</p>' +
+        '<p><a href="https://support.google.com/android/answer/9459346?hl=en">Set up Android device protection</a> with a screen lock and Google Account. SimGuard cannot remotely lock the phone or prevent a factory reset.</p>'
     const html = '<h2>' + escapeHtml(title) + '</h2><pre style="white-space:pre-wrap;font-family:Arial,sans-serif">' +
-      escapeHtml(text) + '</pre>'
+      escapeHtml(text) + '</pre>' + locationLink + securityLinks
     try {
       await sendSimGuardMail({ to: identity.email, subject: '[SimGuard] ' + title, text, html })
     } catch (error) {

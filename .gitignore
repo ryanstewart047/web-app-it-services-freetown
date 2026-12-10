@@ -79,3 +79,5 @@ static-build/
 
 # Desktop app compiled binaries (too large for git)
 desktop-app/dist/
+.env*
+!.env*.example
