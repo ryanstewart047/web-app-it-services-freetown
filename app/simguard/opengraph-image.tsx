@@ -1,7 +1,7 @@
 import { ImageResponse } from 'next/og'
 
 export const runtime = 'edge'
-export const alt = 'SimGuard — email alerts when your SIM setup changes'
+export const alt = 'SimGuard Android app — email alerts when a SIM card is removed or changed'
 export const size = {
   width: 1200,
   height: 630,
@@ -89,11 +89,11 @@ export default function OpenGraphImage() {
             </div>
 
             <div style={{ display: 'flex', flexDirection: 'column', fontSize: 56, lineHeight: 1.08, fontWeight: 800, letterSpacing: -1.8 }}>
-              <span>Know when your</span>
-              <span>SIM setup changes.</span>
+              <span>SIM Card Change</span>
+              <span>Alerts for Android</span>
             </div>
             <div style={{ display: 'flex', marginTop: 22, fontSize: 21, lineHeight: 1.45, color: '#cbd5e1', width: 600 }}>
-              Get a heads-up when Android reports a change to your active SIM subscriptions.
+              Email alerts when Android reports a SIM removal or subscription change.
             </div>
 
             <div style={{ display: 'flex', alignItems: 'center', gap: 22, marginTop: 34, fontSize: 15, color: '#cbd5e1' }}>

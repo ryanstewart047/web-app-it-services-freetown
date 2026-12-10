@@ -7,9 +7,10 @@ import { ArrowLeftRight, Check, Info, Mail, MailCheck, Send, ShieldCheck, Smartp
 
 const siteUrl = 'https://www.itservicesfreetown.com'
 const pageUrl = `${siteUrl}/simguard`
-const pageTitle = 'SimGuard SIM Change Alerts for Android'
+const shareImageUrl = `${pageUrl}/opengraph-image?v=2`
+const pageTitle = 'SimGuard: SIM Card Change Alerts for Android'
 const pageDescription =
-  'Download SimGuard for Android. Get email alerts when active SIM subscriptions change, optionally include a location fix, test email delivery, and follow the installation guide.'
+  'Download SimGuard, an Android SIM card change alert app. Get an email when Android detects a SIM removal or subscription change, with optional recent location details.'
 
 export const metadata: Metadata = {
   title: pageTitle,
@@ -17,6 +18,8 @@ export const metadata: Metadata = {
   keywords: [
     'SIM change alert app Android',
     'SIM card change email alert',
+    'SIM card removal alert Android',
+    'SIM swap email notification',
     'Android SIM monitoring app',
     'SimGuard APK download',
     'SIM swap notification app',
@@ -32,7 +35,7 @@ export const metadata: Metadata = {
     siteName: 'BridgeTech IT Services',
     images: [
       {
-        url: `${pageUrl}/opengraph-image`,
+        url: shareImageUrl,
         width: 1200,
         height: 630,
         alt: 'SimGuard Android SIM change alert app',
@@ -40,10 +43,10 @@ export const metadata: Metadata = {
     ],
   },
   twitter: {
-    card: 'summary',
+    card: 'summary_large_image',
     title: pageTitle,
     description: pageDescription,
-    images: [`${pageUrl}/opengraph-image`],
+    images: [shareImageUrl],
   },
 }
 
@@ -123,10 +126,10 @@ export default function SimGuardDownloadPage() {
           <div className="grid items-center gap-12 lg:grid-cols-[1.08fr_0.92fr] lg:gap-16">
             <div className="max-w-2xl">
               <h1 className="text-4xl font-bold leading-tight tracking-tight sm:text-5xl lg:text-6xl">
-                Know when your SIM setup changes.
+                SimGuard: Get an Email When Your SIM Card Changes
               </h1>
               <p className="mt-6 max-w-xl text-lg leading-8 text-slate-300 sm:text-xl">
-                SimGuard monitors the active SIM subscriptions Android makes available and can email you when they change.
+                SimGuard is an Android SIM card change alert app. It checks for SIM removal or subscription changes Android reports and queues an email alert without waiting for a new GPS fix. Email delivery still depends on Android scheduling and an available network connection.
               </p>
 
               <div className="mt-8">
@@ -361,6 +364,25 @@ export default function SimGuardDownloadPage() {
               </tbody>
             </table>
           </div>
+        </div>
+      </section>
+
+      <section aria-labelledby="simguard-faq-heading" className="mx-auto max-w-4xl px-5 py-16 sm:px-8 lg:py-20">
+        <p className="text-sm font-bold uppercase tracking-[0.16em] text-teal-700">SIM change alert app FAQ</p>
+        <h2 id="simguard-faq-heading" className="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">Questions about SIM card change alerts</h2>
+        <div className="mt-8 divide-y divide-slate-200">
+          <article className="py-5">
+            <h3 className="font-bold">Can SimGuard email me when a SIM card is removed or replaced?</h3>
+            <p className="mt-2 leading-7 text-slate-600">After setup, SimGuard compares Android’s reported active SIM subscriptions with your saved baseline. When Android reports a change, it queues an email alert. Device and Android restrictions can affect which changes are reported.</p>
+          </article>
+          <article className="py-5">
+            <h3 className="font-bold">Does a SIM change alert wait for GPS?</h3>
+            <p className="mt-2 leading-7 text-slate-600">No. SimGuard sends the SIM-change report without waiting for a fresh location fix. If location sharing is enabled, the report can include an available recent location; network availability and Android background scheduling can still affect email delivery time.</p>
+          </article>
+          <article className="py-5">
+            <h3 className="font-bold">Will SimGuard work with every SIM card or phone?</h3>
+            <p className="mt-2 leading-7 text-slate-600">SimGuard requires Android 8.0 or later and the phone’s SIM and permission APIs. Carrier and device software may limit SIM details or notifications. It is designed for a phone you own or have permission to monitor.</p>
+          </article>
         </div>
       </section>
 
