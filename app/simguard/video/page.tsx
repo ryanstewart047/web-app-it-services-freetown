@@ -4,7 +4,7 @@ import VideoActions from '../VideoActions'
 const siteUrl = 'https://www.itservicesfreetown.com'
 const previewUrl = `${siteUrl}/simguard/video`
 const videoUrl = `${siteUrl}/downloads/simguard-explainer.mp4`
-const previewImageUrl = `${previewUrl}/opengraph-image?v=1`
+const previewImageUrl = `${siteUrl}/downloads/simguard-sim-change-hero.jpg?v=1`
 const title = 'SimGuard Explainer Video | SIM Change Alerts for Android'
 const description =
   'Watch and share the SimGuard animated explainer. See how the Android app alerts you when a SIM card is removed or changed.'
@@ -19,7 +19,7 @@ export const metadata: Metadata = {
     siteName: 'SimGuard',
     title,
     description,
-    images: [{ url: previewImageUrl, width: 1200, height: 630, alt: 'SimGuard explainer video preview' }],
+    images: [{ url: previewImageUrl, width: 1376, height: 768, alt: 'Illustration of SimGuard detecting a SIM card change' }],
     videos: [{ url: videoUrl, type: 'video/mp4' }],
   },
   twitter: {
