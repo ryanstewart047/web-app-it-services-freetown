@@ -1,5 +1,7 @@
 import type { Metadata } from 'next'
+import ReleaseDownloadButton from '../ReleaseDownloadButton'
 import VideoActions from '../VideoActions'
+import { latestSimGuardRelease } from '../releases'
 
 const siteUrl = 'https://www.itservicesfreetown.com'
 const previewUrl = `${siteUrl}/simguard/video`
@@ -75,6 +77,18 @@ export default function SimGuardVideoPage() {
           >
             Play video on this device
           </a>
+          <div className="mt-6 rounded-2xl bg-teal-50 p-4 sm:p-5">
+            <h2 className="font-bold text-slate-950">Get SimGuard for Android</h2>
+            <p className="mt-1 text-sm leading-6 text-slate-600">
+              Install the latest APK to receive email alerts when Android detects a SIM change.
+            </p>
+            <div className="mt-4 flex flex-wrap items-center gap-3">
+              <ReleaseDownloadButton releaseId={latestSimGuardRelease.id} latest label="Download SimGuard APK" />
+              <a href="/simguard" className="text-sm font-semibold text-teal-800 underline underline-offset-4">
+                App details and releases
+              </a>
+            </div>
+          </div>
           <p className="mt-4 text-xs leading-5 text-slate-500">
             Hosted by SimGuard; the preview plays in the page, or open the video file in your device browser.
           </p>
