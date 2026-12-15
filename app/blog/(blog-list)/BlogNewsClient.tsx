@@ -47,6 +47,7 @@ import newsStyles from '../news.module.css'
 import {
   BlogFilter,
   BlogPost,
+  buildShareablePostUrl,
   formatCommentDate,
   formatLongDate,
   formatShortDate,
@@ -430,7 +431,7 @@ function BlogPageContent({ initialPosts = [] }: { initialPosts?: any[] }) {
   }
 
   const handleShare = async (post: BlogPost) => {
-    const url = `${window.location.origin}/blog/${post.id}`
+    const url = buildShareablePostUrl(window.location.origin, post)
     if (navigator.share) {
       try {
         await navigator.share({ title: post.title, text: getExcerpt(post.content, 150), url })

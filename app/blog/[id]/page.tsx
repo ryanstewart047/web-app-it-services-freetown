@@ -19,6 +19,7 @@ import {
   formatLongDate,
   getExcerpt,
   getPostCategory,
+  getPostShareVersion,
   getPrimaryImage,
   getPrimaryVideo,
   getVideoEmbed,
@@ -28,6 +29,7 @@ import {
 
 type Props = {
   params: { id: string }
+  searchParams?: { v?: string | string[] }
 }
 
 function getTagClass(category: string) {
@@ -52,7 +54,7 @@ export async function generateStaticParams() {
   }
 }
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
+export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
   try {
     const posts = await fetchPublishedBlogPosts()
     const post = posts.find((entry) => entry.id === params.id)
@@ -68,11 +70,14 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     const contentPreview = getExcerpt(post.content, 200)
     const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || 'https://www.itservicesfreetown.com'
     const canonicalUrl = `${baseUrl}/blog/${params.id}`
+    const rawV = Array.isArray(searchParams?.v) ? searchParams?.v[0] : searchParams?.v
+    const shareV = rawV && /^[a-zA-Z0-9._-]{1,40}$/.test(rawV) ? rawV : undefined
+    const ogUrl = shareV ? `${canonicalUrl}?v=${encodeURIComponent(shareV)}` : canonicalUrl
     const category = getPostCategory(post)
     const publishedTime = post.publishedAt || post.date
     const modifiedTime = post.updatedAt || publishedTime
 
-    // Direct image URL for OG preview (with /api/og-blog-image/[id] automatically handling data: uploads)
+    // Direct image URL for OG preview (with /api/og-blog-image/[id] handling uploads, GitHub assets & cache-busting)
     const blogImage = resolveOgShareImageUrl(post, params.id, baseUrl)
 
     return {
@@ -88,7 +93,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
         type: 'article',
         title: post.title,
         description: contentPreview,
-        url: canonicalUrl,
+        url: ogUrl,
         siteName: 'BridgeTech IT Services',
         images: [
           {
@@ -461,6 +466,7 @@ export default async function BlogPostPage({ params }: Props) {
             <ArticleInteractions
               postId={post.id}
               postTitle={post.title}
+              shareVersion={getPostShareVersion(post)}
               initialLikes={post.likes || 0}
               initialDislikes={post.dislikes || 0}
               initialComments={comments}

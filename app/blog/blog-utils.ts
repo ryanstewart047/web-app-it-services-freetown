@@ -158,16 +158,17 @@ export function formatCommentDate(date: Date) {
 
 function toAbsoluteBlogAssetUrl(url: string, baseUrl = process.env.NEXT_PUBLIC_BASE_URL || 'https://www.itservicesfreetown.com') {
   const normalizedBase = baseUrl.replace(/\/$/, '')
-  if (url.startsWith('/')) {
-    return `${normalizedBase}${url}`
+  const decoded = decodeHtmlEntities(url.trim())
+  if (decoded.startsWith('/')) {
+    return `${normalizedBase}${decoded}`
   }
-  if (url.includes('github.com') && url.includes('/blob/')) {
-    return url
+  if (decoded.includes('github.com') && decoded.includes('/blob/')) {
+    return decoded
       .replace('https://github.com/', 'https://raw.githubusercontent.com/')
       .replace('/blob/', '/')
       .replace(/[?&]raw=true/, '')
   }
-  return url
+  return decoded
 }
 
 export function getPrimaryImage(post: Partial<BlogPost>) {
@@ -203,9 +204,40 @@ export function getPrimaryImage(post: Partial<BlogPost>) {
 }
 
 /**
+ * Returns a clean version token when a post has been edited after initial publication.
+ * Used to bust WhatsApp/Facebook link-preview caches cleanly via ?v=<version>.
+ */
+export function getPostShareVersion(post: Partial<BlogPost>): string | undefined {
+  if (!post.updatedAt) return undefined
+  const updatedMs = Date.parse(post.updatedAt)
+  const publishedMs = post.publishedAt ? Date.parse(post.publishedAt) : Number.NaN
+
+  if (!Number.isFinite(updatedMs)) return undefined
+  if (Number.isFinite(publishedMs) && Math.abs(updatedMs - publishedMs) <= 5000) {
+    return undefined
+  }
+
+  return String(Math.floor(updatedMs / 1000))
+}
+
+/**
+ * Builds the URL used by Share buttons, appending ?v=<updatedAt> if the post was edited
+ * so WhatsApp/Facebook fetch the updated OG image instead of serving a cached pre-edit preview.
+ */
+export function buildShareablePostUrl(
+  origin: string,
+  post: Partial<BlogPost> & { id: string }
+): string {
+  const base = `${origin.replace(/\/$/, '')}/blog/${post.id}`
+  const version = getPostShareVersion(post)
+  return version ? `${base}?v=${encodeURIComponent(version)}` : base
+}
+
+/**
  * Resolves a share-crawler-safe HTTPS image URL for OpenGraph / Twitter / JSON-LD.
- * Uploaded data:image/... URIs and plain http:// images are served via
- * /api/og-blog-image/[id] because WhatsApp/Facebook/X reject base64 data URIs in og:image.
+ * Uploaded data:image/... URIs, plain http:// URLs, GitHub raw/blob URLs, and URLs
+ * with spaces or '&' are served through /api/og-blog-image/[id]?v=... on our own domain
+ * so WhatsApp/Facebook always get a clean first-party image URL that updates on edits.
  */
 export function resolveOgShareImageUrl(
   post: Partial<BlogPost>,
@@ -219,8 +251,19 @@ export function resolveOgShareImageUrl(
   }
 
   const normalized = toAbsoluteBlogAssetUrl(primaryImg, normalizedBase)
-  if (normalized.startsWith('data:') || normalized.startsWith('http://')) {
-    const version = encodeURIComponent(post.updatedAt || post.publishedAt || post.date || '1')
+  const needsFirstPartyProxy =
+    normalized.startsWith('data:') ||
+    normalized.startsWith('http://') ||
+    normalized.includes('github.com') ||
+    normalized.includes('raw.githubusercontent.com') ||
+    /[&\s]|%20/i.test(normalized)
+
+  if (needsFirstPartyProxy) {
+    const rawStamp = post.updatedAt || post.publishedAt || post.date || '1'
+    const parsedMs = Date.parse(rawStamp)
+    const version = Number.isFinite(parsedMs)
+      ? String(Math.floor(parsedMs / 1000))
+      : encodeURIComponent(rawStamp)
     return `${normalizedBase}/api/og-blog-image/${encodeURIComponent(postId)}?v=${version}`
   }
 

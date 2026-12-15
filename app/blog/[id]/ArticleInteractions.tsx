@@ -19,6 +19,7 @@ interface ArticleInteractionsProps {
   initialDislikes: number
   initialComments: any[]
   postTitle: string
+  shareVersion?: string
 }
 
 export default function ArticleInteractions({
@@ -26,7 +27,8 @@ export default function ArticleInteractions({
   initialLikes,
   initialDislikes,
   initialComments,
-  postTitle
+  postTitle,
+  shareVersion
 }: ArticleInteractionsProps) {
   const [likes, setLikes] = useState(initialLikes)
   const [dislikes, setDislikes] = useState(initialDislikes)
@@ -110,7 +112,9 @@ export default function ArticleInteractions({
   }
 
   const handleShare = async () => {
-    const shareUrl = window.location.href
+    const shareUrl = `${window.location.origin}/blog/${postId}${
+      shareVersion ? `?v=${encodeURIComponent(shareVersion)}` : ''
+    }`
 
     if (navigator.share) {
       try {

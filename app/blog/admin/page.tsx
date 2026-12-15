@@ -10,7 +10,7 @@ import toast from 'react-hot-toast'
 import { createBlogPost, fetchBlogPosts, deleteBlogPost, updateBlogPost } from '@/lib/github-blog-storage'
 import dynamic from 'next/dynamic'
 import { useAdminSession } from '../../../src/hooks/useAdminSession'
-import { cleanPromptSubject, getVideoEmbed, stripHtml } from '../blog-utils'
+import { cleanPromptSubject, decodeHtmlEntities, getVideoEmbed, stripHtml } from '../blog-utils'
 
 const BLOG_FONT_SIZE_OPTIONS: Array<string | false> = [
   '12px',
@@ -360,6 +360,7 @@ export default function BlogAdminPage() {
   const [uploadingMedia, setUploadingMedia] = useState(false)
   const [imageUrlInput, setImageUrlInput] = useState('')
   const [setNewImageAsOg, setSetNewImageAsOg] = useState(true)
+  const [lastSavedShareUrl, setLastSavedShareUrl] = useState('')
   const [generatingContent, setGeneratingContent] = useState(false)
   const [contentPrompt, setContentPrompt] = useState('')
   const [showAIHelper, setShowAIHelper] = useState(false)
@@ -721,6 +722,7 @@ export default function BlogAdminPage() {
     setHtmlContent(post.content || '')
     setAuthor(post.author)
     setMedia(post.media || [])
+    setLastSavedShareUrl('')
     setSelectedTopicMeta(null)
     setShowManagePosts(false)
     window.scrollTo({ top: 0, behavior: 'smooth' })
@@ -863,20 +865,35 @@ export default function BlogAdminPage() {
       await new Promise(resolve => setTimeout(resolve, 300))
 
       if (result.success) {
-        setPublishProgress(100)
-        toast.success(editingPostId ? '✅ Blog post updated successfully!' : '✅ Blog post published! Notifying Google News & RSS feeds...')
-        localStorage.removeItem('blog_auto_save');
-        setLastAutoSaved(null);
+        const savedPostId = editingPostId || ('issueNumber' in result ? String(result.issueNumber) : '')
 
-        // Immediately revalidate feeds/sitemaps and ping Google WebSub hub for instant indexing
-        fetch('/api/admin/blog/notify-search', {
+        // Wait for Next.js route/OG cache revalidation + Meta rescrape before finalizing
+        await fetch('/api/admin/blog/notify-search', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            postId: editingPostId || ('issueNumber' in result ? result.issueNumber : null),
+            postId: savedPostId || null,
           }),
         }).catch(() => {});
-        
+
+        if (editingPostId && savedPostId) {
+          const shareOrigin =
+            typeof window !== 'undefined' && window.location.hostname.includes('itservicesfreetown.com')
+              ? window.location.origin
+              : 'https://www.itservicesfreetown.com'
+          setLastSavedShareUrl(`${shareOrigin}/blog/${savedPostId}?v=${Math.floor(Date.now() / 1000)}`)
+          loadPosts().catch(() => {})
+        }
+
+        setPublishProgress(100)
+        toast.success(
+          editingPostId
+            ? '✅ Post & OG preview updated! Copy the fresh share link below.'
+            : '✅ Blog post published! Notifying Google News & RSS feeds...'
+        )
+        localStorage.removeItem('blog_auto_save');
+        setLastAutoSaved(null);
+
         setTimeout(() => {
           setIsPublishing(false)
           setPublishProgress(0)
@@ -892,7 +909,7 @@ export default function BlogAdminPage() {
             router.push('/blog')
           }
           // For updates, we remain on the admin page with the form intact
-        }, 1000)
+        }, 600)
       } else {
         // Fallback to localStorage if GitHub fails
         setPublishProgress(0)
@@ -2956,10 +2973,10 @@ Tips:
                 const bodySrcMatches = Array.from(
                   (editorMode === 'html' ? htmlContent : content).matchAll(/<img[^>]+src=["']([^"']+)["']/gi)
                 )
-                  .map((m) => m[1])
+                  .map((m) => decodeHtmlEntities(m[1]).trim())
                   .filter((src, idx, arr) => Boolean(src) && arr.indexOf(src) === idx)
                 const unlinkedBodyImages = bodySrcMatches.filter(
-                  (src) => !media.some((m) => m.url === src)
+                  (src) => !media.some((m) => decodeHtmlEntities(m.url || '').trim() === src)
                 )
 
                 return (
@@ -3150,6 +3167,53 @@ Tips:
                 }
               </button>
             </div>
+
+            {editingPostId && (
+              <div className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50/80 p-4 text-xs sm:text-sm">
+                <p className="font-bold text-emerald-950">
+                  Updated OG Share Link (bypasses old WhatsApp / Facebook link preview cache):
+                </p>
+                <div className="mt-2 flex flex-col sm:flex-row gap-2">
+                  <input
+                    type="text"
+                    readOnly
+                    value={
+                      lastSavedShareUrl ||
+                      `https://www.itservicesfreetown.com/blog/${editingPostId}`
+                    }
+                    className="flex-1 rounded-lg border border-emerald-300 bg-white px-3 py-2 text-xs text-slate-800 font-mono"
+                  />
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      const urlToCopy =
+                        lastSavedShareUrl ||
+                        `https://www.itservicesfreetown.com/blog/${editingPostId}?v=${Math.floor(Date.now() / 1000)}`
+                      try {
+                        await navigator.clipboard.writeText(urlToCopy)
+                        toast.success('Fresh share link copied! WhatsApp & Facebook will fetch the new OG image.')
+                      } catch {
+                        toast.error('Failed to copy link')
+                      }
+                    }}
+                    className="rounded-lg bg-emerald-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-emerald-700 transition-colors"
+                  >
+                    Copy Fresh Share Link
+                  </button>
+                  <a
+                    href={`https://developers.facebook.com/tools/debug/?q=${encodeURIComponent(
+                      `https://www.itservicesfreetown.com/blog/${editingPostId}`
+                    )}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center justify-center rounded-lg border border-emerald-300 bg-white px-3.5 py-2 text-xs font-bold text-emerald-800 hover:bg-emerald-100 transition-colors"
+                  >
+                    <ExternalLink className="w-3.5 h-3.5 mr-1.5" />
+                    Refresh Meta Cache
+                  </a>
+                </div>
+              </div>
+            )}
           </form>
         ) : (
           /* Preview */

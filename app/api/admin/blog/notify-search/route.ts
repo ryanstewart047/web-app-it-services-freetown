@@ -33,7 +33,28 @@ export async function POST(request: NextRequest) {
     revalidatePath('/sitemap.xml');
     revalidatePath('/news-sitemap.xml');
 
-    // 2. Notify Google's official WebSub / PubSubHubbub hub for RSS feed instant crawling
+    // 2. Ask Meta / Facebook Graph API to rescrape updated OG tags if credentials exist
+    let metaScrapeStatus: { attempted: boolean; ok?: boolean; status?: number } = { attempted: false };
+    const fbToken =
+      process.env.FACEBOOK_PAGE_ACCESS_TOKEN ||
+      process.env.FACEBOOK_ACCESS_TOKEN ||
+      (process.env.FACEBOOK_APP_ID && process.env.FACEBOOK_APP_SECRET
+        ? `${process.env.FACEBOOK_APP_ID}|${process.env.FACEBOOK_APP_SECRET}`
+        : '');
+    if (postId && fbToken) {
+      try {
+        const postUrl = `${BRAND_SITE_URL}/blog/${postId}`;
+        const scrapeRes = await fetch(
+          `https://graph.facebook.com/v19.0/?id=${encodeURIComponent(postUrl)}&scrape=true&access_token=${encodeURIComponent(fbToken)}`,
+          { method: 'POST' }
+        );
+        metaScrapeStatus = { attempted: true, ok: scrapeRes.ok, status: scrapeRes.status };
+      } catch {
+        metaScrapeStatus = { attempted: true, ok: false };
+      }
+    }
+
+    // 3. Notify Google's official WebSub / PubSubHubbub hub for RSS feed instant crawling
     const feedUrls = [`${BRAND_SITE_URL}/rss.xml`, `${BRAND_SITE_URL}/feed.xml`];
     const websubResults = await Promise.allSettled(
       feedUrls.map(async (feedUrl) => {
@@ -52,6 +73,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({
       success: true,
       revalidated: ['/blog', '/rss.xml', '/feed.xml', '/sitemap.xml', '/news-sitemap.xml'],
+      metaScrape: metaScrapeStatus,
       websub: websubResults.map((r) => (r.status === 'fulfilled' ? r.value : { ok: false })),
     });
   } catch (err: any) {
