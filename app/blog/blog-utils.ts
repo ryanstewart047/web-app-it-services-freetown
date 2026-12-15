@@ -10,6 +10,7 @@ export interface MediaItem {
   type: 'image' | 'video'
   url: string
   caption?: string
+  isOg?: boolean
 }
 
 export interface BlogPost {
@@ -18,6 +19,8 @@ export interface BlogPost {
   content: string
   author: string
   date: string
+  publishedAt?: string
+  updatedAt?: string
   image?: string
   media?: MediaItem[]
   likes: number
@@ -153,43 +156,75 @@ export function formatCommentDate(date: Date) {
   return date.toLocaleDateString()
 }
 
-export function getPrimaryImage(post: Partial<BlogPost>) {
-  if (post.image) {
-    if (post.image.startsWith('/')) {
-      const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || 'https://www.itservicesfreetown.com'
-      return `${baseUrl}${post.image}`
-    }
-    return post.image
+function toAbsoluteBlogAssetUrl(url: string, baseUrl = process.env.NEXT_PUBLIC_BASE_URL || 'https://www.itservicesfreetown.com') {
+  const normalizedBase = baseUrl.replace(/\/$/, '')
+  if (url.startsWith('/')) {
+    return `${normalizedBase}${url}`
   }
-  
-  const mediaImage = post.media?.find((item) => item.type === 'image')?.url
-  if (mediaImage) {
-    if (mediaImage.startsWith('/')) {
-      const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || 'https://www.itservicesfreetown.com'
-      return `${baseUrl}${mediaImage}`
-    }
-    return mediaImage
+  if (url.includes('github.com') && url.includes('/blob/')) {
+    return url
+      .replace('https://github.com/', 'https://raw.githubusercontent.com/')
+      .replace('/blob/', '/')
+      .replace(/[?&]raw=true/, '')
+  }
+  return url
+}
+
+export function getPrimaryImage(post: Partial<BlogPost>) {
+  // 1. Explicit user-selected OG / featured share image takes highest priority
+  const explicitOgImage = post.media?.find((item) => item.type === 'image' && item.isOg && item.url)?.url
+  if (explicitOgImage) {
+    return toAbsoluteBlogAssetUrl(explicitOgImage)
   }
 
+  // 2. Explicit post.image field if provided
+  if (post.image) {
+    return toAbsoluteBlogAssetUrl(post.image)
+  }
+
+  // 3. First image in media gallery
+  const mediaImage = post.media?.find((item) => item.type === 'image' && item.url)?.url
+  if (mediaImage) {
+    return toAbsoluteBlogAssetUrl(mediaImage)
+  }
+
+  // 4. First inline <img> inside article HTML content
   if (post.content) {
-    // Improved regex to handle different quote types and attribute orders
-    const imgMatch = post.content.match(/<img[^>]+src=["']([^"']+)["']/i) || 
-                     post.content.match(/<img[^>]+src=([^>\s]+)/i)
-    
+    const imgMatch =
+      post.content.match(/<img[^>]+src=["']([^"']+)["']/i) ||
+      post.content.match(/<img[^>]+src=([^>\s]+)/i)
+
     if (imgMatch && imgMatch[1]) {
-      let imageUrl = imgMatch[1]
-      
-      // If it's a relative path, make it absolute
-      if (imageUrl.startsWith('/')) {
-        const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || 'https://www.itservicesfreetown.com'
-        return `${baseUrl}${imageUrl}`
-      }
-      
-      return imageUrl
+      return toAbsoluteBlogAssetUrl(imgMatch[1])
     }
   }
-  
+
   return undefined
+}
+
+/**
+ * Resolves a share-crawler-safe HTTPS image URL for OpenGraph / Twitter / JSON-LD.
+ * Uploaded data:image/... URIs and plain http:// images are served via
+ * /api/og-blog-image/[id] because WhatsApp/Facebook/X reject base64 data URIs in og:image.
+ */
+export function resolveOgShareImageUrl(
+  post: Partial<BlogPost>,
+  postId: string,
+  baseUrl = process.env.NEXT_PUBLIC_BASE_URL || 'https://www.itservicesfreetown.com'
+): string {
+  const normalizedBase = baseUrl.replace(/\/$/, '')
+  const primaryImg = getPrimaryImage(post)
+  if (!primaryImg) {
+    return `${normalizedBase}/assets/images/slide01.jpg`
+  }
+
+  const normalized = toAbsoluteBlogAssetUrl(primaryImg, normalizedBase)
+  if (normalized.startsWith('data:') || normalized.startsWith('http://')) {
+    const version = encodeURIComponent(post.updatedAt || post.publishedAt || post.date || '1')
+    return `${normalizedBase}/api/og-blog-image/${encodeURIComponent(postId)}?v=${version}`
+  }
+
+  return normalized
 }
 
 export function getVideoEmbed(url: string): { type: 'iframe' | 'video'; src: string } {

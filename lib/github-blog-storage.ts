@@ -345,7 +345,11 @@ Media: ${media && media.length > 0 ? JSON.stringify(media) : '[]'}
     body += '\n\n---\n### Media\n\n'
     media.forEach((item, index) => {
       if (item.type === 'image') {
-        body += `![${item.caption || `Image ${index + 1}`}](${item.url})\n`
+        if (typeof item.url === 'string' && item.url.startsWith('data:')) {
+          body += `*[Uploaded image ${index + 1}${item.isOg ? ' (OG)' : ''} stored in metadata]*\n`
+        } else {
+          body += `![${item.caption || `Image ${index + 1}`}](${item.url})\n`
+        }
         if (item.caption) {
           body += `*${item.caption}*\n\n`
         }

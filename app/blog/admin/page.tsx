@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation'
 import { useScrollAnimations } from '@/hooks/useScrollAnimations'
 import { usePageLoader } from '@/hooks/usePageLoader'
 import LoadingOverlay from '@/components/LoadingOverlay'
-import { ArrowLeft, Save, Eye, Upload, X, Image as ImageIcon, Video, Lock, Sparkles, RefreshCw, Trash2, List, Edit, Search, ExternalLink, Globe, Newspaper, Zap, Filter, ChevronRight, CheckCircle2, Undo2, Redo2, Maximize2, Minimize2, Table, Minus, Quote } from 'lucide-react'
+import { ArrowLeft, Save, Eye, Upload, X, Image as ImageIcon, Video, Lock, Sparkles, RefreshCw, Trash2, List, Edit, Search, ExternalLink, Globe, Newspaper, Zap, Filter, ChevronRight, CheckCircle2, Undo2, Redo2, Maximize2, Minimize2, Table, Minus, Quote, Star } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { createBlogPost, fetchBlogPosts, deleteBlogPost, updateBlogPost } from '@/lib/github-blog-storage'
 import dynamic from 'next/dynamic'
@@ -76,6 +76,7 @@ interface MediaItem {
   type: 'image' | 'video'
   url: string
   caption?: string
+  isOg?: boolean
 }
 
 interface BlogPost {
@@ -357,6 +358,8 @@ export default function BlogAdminPage() {
   const [preview, setPreview] = useState(false)
   const [media, setMedia] = useState<MediaItem[]>([])
   const [uploadingMedia, setUploadingMedia] = useState(false)
+  const [imageUrlInput, setImageUrlInput] = useState('')
+  const [setNewImageAsOg, setSetNewImageAsOg] = useState(true)
   const [generatingContent, setGeneratingContent] = useState(false)
   const [contentPrompt, setContentPrompt] = useState('')
   const [showAIHelper, setShowAIHelper] = useState(false)
@@ -1263,27 +1266,157 @@ Write the complete HTML article now:`
     }
   }
 
+  const applyOgSelection = (items: MediaItem[], targetId: string): MediaItem[] => {
+    const selected = items.find((item) => item.id === targetId && item.type === 'image')
+    if (!selected) return items
+    const updatedSelected: MediaItem = { ...selected, isOg: true }
+    const rest = items
+      .filter((item) => item.id !== targetId)
+      .map((item) => ({ ...item, isOg: false }))
+    return [updatedSelected, ...rest]
+  }
+
+  const addImageWithOgOption = (newMediaItem: MediaItem, makeOg: boolean) => {
+    setMedia((prev) => {
+      const next = [...prev, newMediaItem]
+      const shouldPromote = makeOg || !prev.some((m) => m.type === 'image')
+      return shouldPromote ? applyOgSelection(next, newMediaItem.id) : next
+    })
+  }
+
+  const setAsOgImage = (mediaId: string) => {
+    setMedia((prev) => applyOgSelection(prev, mediaId))
+    toast.success('Set as OG share preview image!')
+  }
+
+  const compressImageToDataUrl = (file: File): Promise<string> => {
+    return new Promise((resolve, reject) => {
+      const readRaw = () => {
+        const reader = new FileReader()
+        reader.onload = (ev) => resolve(ev.target?.result as string)
+        reader.onerror = reject
+        reader.readAsDataURL(file)
+      }
+
+      if (file.type === 'image/svg+xml' || typeof document === 'undefined') {
+        readRaw()
+        return
+      }
+
+      const objectUrl = URL.createObjectURL(file)
+      const img = new window.Image()
+      img.onload = () => {
+        try {
+          URL.revokeObjectURL(objectUrl)
+          const attempts: Array<{ maxW: number; quality: number }> = [
+            { maxW: 1200, quality: 0.84 },
+            { maxW: 1000, quality: 0.74 },
+            { maxW: 820, quality: 0.62 },
+            { maxW: 680, quality: 0.5 },
+          ]
+
+          let bestDataUrl = ''
+          for (const { maxW, quality } of attempts) {
+            const scale = img.width > maxW ? maxW / img.width : 1
+            const targetW = Math.max(1, Math.round(img.width * scale))
+            const targetH = Math.max(1, Math.round(img.height * scale))
+            const canvas = document.createElement('canvas')
+            canvas.width = targetW
+            canvas.height = targetH
+            const ctx = canvas.getContext('2d')
+            if (!ctx) {
+              readRaw()
+              return
+            }
+            ctx.fillStyle = '#ffffff'
+            ctx.fillRect(0, 0, targetW, targetH)
+            ctx.drawImage(img, 0, 0, targetW, targetH)
+            bestDataUrl = canvas.toDataURL('image/jpeg', quality)
+            if (bestDataUrl.length <= 36000) break
+          }
+          resolve(bestDataUrl)
+        } catch {
+          readRaw()
+        }
+      }
+      img.onerror = () => {
+        URL.revokeObjectURL(objectUrl)
+        readRaw()
+      }
+      img.src = objectUrl
+    })
+  }
+
+  const handleAddImageLink = () => {
+    const trimmedUrl = imageUrlInput.trim()
+    if (!trimmedUrl) {
+      toast.error('Paste an image URL first')
+      return
+    }
+
+    if (!trimmedUrl.startsWith('/')) {
+      try {
+        const parsed = new URL(trimmedUrl)
+        if (!['http:', 'https:'].includes(parsed.protocol)) {
+          toast.error('Image URL must start with https://, http://, or /')
+          return
+        }
+      } catch {
+        toast.error('Invalid image URL')
+        return
+      }
+    }
+
+    const newMediaItem: MediaItem = {
+      id: Date.now().toString() + Math.random(),
+      type: 'image',
+      url: trimmedUrl,
+      caption: '',
+      isOg: setNewImageAsOg,
+    }
+
+    addImageWithOgOption(newMediaItem, setNewImageAsOg)
+    setImageUrlInput('')
+    toast.success(
+      setNewImageAsOg
+        ? 'Image link added and set as OG share preview!'
+        : 'Image link added!'
+    )
+  }
+
   const handleMediaUpload = (type: 'image' | 'video') => {
     const url = prompt(`Enter ${type} URL:`)
     if (!url) return
 
     // Validate URL
-    try {
-      new URL(url)
-    } catch {
-      toast.error('Invalid URL')
-      return
+    if (!url.startsWith('/')) {
+      try {
+        new URL(url)
+      } catch {
+        toast.error('Invalid URL')
+        return
+      }
     }
 
     const newMediaItem: MediaItem = {
       id: Date.now().toString() + Math.random(),
       type,
-      url: url,
-      caption: ''
+      url: url.trim(),
+      caption: '',
+      ...(type === 'image' ? { isOg: setNewImageAsOg } : {}),
     }
-    
-    setMedia(prev => [...prev, newMediaItem])
-    toast.success(`${type === 'image' ? 'Image' : 'Video'} added successfully!`)
+
+    if (type === 'image') {
+      addImageWithOgOption(newMediaItem, setNewImageAsOg)
+      toast.success(
+        setNewImageAsOg
+          ? 'Image added and set as OG share preview!'
+          : 'Image added successfully!'
+      )
+    } else {
+      setMedia((prev) => [...prev, newMediaItem])
+      toast.success('Video added successfully!')
+    }
   }
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>, type: 'image' | 'video') => {
@@ -1296,22 +1429,37 @@ Write the complete HTML article now:`
     try {
       for (let i = 0; i < files.length; i++) {
         const file = files[i]
-        const dataUrl = await new Promise<string>((resolve, reject) => {
-          const reader = new FileReader()
-          reader.onload = (ev) => resolve(ev.target?.result as string)
-          reader.onerror = reject
-          reader.readAsDataURL(file)
-        })
+        const dataUrl =
+          type === 'image'
+            ? await compressImageToDataUrl(file)
+            : await new Promise<string>((resolve, reject) => {
+                const reader = new FileReader()
+                reader.onload = (ev) => resolve(ev.target?.result as string)
+                reader.onerror = reject
+                reader.readAsDataURL(file)
+              })
 
+        const promoteToOg = type === 'image' && setNewImageAsOg && i === 0
         const newMediaItem: MediaItem = {
           id: Date.now().toString() + Math.random(),
           type,
           url: dataUrl,
-          caption: file.name
+          caption: file.name,
+          ...(type === 'image' ? { isOg: promoteToOg } : {}),
         }
-        setMedia(prev => [...prev, newMediaItem])
+
+        if (type === 'image') {
+          addImageWithOgOption(newMediaItem, promoteToOg)
+        } else {
+          setMedia((prev) => [...prev, newMediaItem])
+        }
       }
-      toast.success(`${type === 'image' ? 'Image' : 'Video'} added successfully!`, { id: toastId })
+      toast.success(
+        type === 'image' && setNewImageAsOg
+          ? 'Image uploaded and set as OG share preview!'
+          : `${type === 'image' ? 'Image' : 'Video'} added successfully!`,
+        { id: toastId }
+      )
     } catch (err) {
       console.error('File upload failed:', err)
       toast.error(`Failed to process ${type} file`, { id: toastId })
@@ -2709,6 +2857,48 @@ Tips:
                 </p>
               </div>
 
+              <div className="mb-4 rounded-xl border-2 border-emerald-200 bg-emerald-50/70 p-4">
+                <label className="flex cursor-pointer items-start gap-2.5 text-sm font-semibold text-emerald-950">
+                  <input
+                    type="checkbox"
+                    checked={setNewImageAsOg}
+                    onChange={(e) => setSetNewImageAsOg(e.target.checked)}
+                    className="mt-0.5 h-4 w-4 rounded border-emerald-400 text-emerald-600 focus:ring-emerald-500"
+                  />
+                  <span>
+                    Use newly added image (Upload or Image Link) as the{' '}
+                    <span className="font-extrabold text-emerald-700">OG Share Image</span> when
+                    sharing this post link
+                  </span>
+                </label>
+
+                <div className="mt-3 flex flex-col sm:flex-row gap-2">
+                  <input
+                    type="url"
+                    value={imageUrlInput}
+                    onChange={(e) => setImageUrlInput(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault()
+                        handleAddImageLink()
+                      }
+                    }}
+                    placeholder="Paste image link (https://...) to add & set as OG share preview"
+                    className="flex-1 rounded-xl border border-emerald-300 bg-white px-3.5 py-2.5 text-xs sm:text-sm text-gray-800 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+                    disabled={uploadingMedia}
+                  />
+                  <button
+                    type="button"
+                    onClick={handleAddImageLink}
+                    disabled={uploadingMedia}
+                    className="inline-flex items-center justify-center rounded-xl bg-emerald-600 px-4 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-emerald-700 disabled:opacity-50"
+                  >
+                    <ImageIcon className="w-4 h-4 mr-1.5" />
+                    Add Image Link
+                  </button>
+                </div>
+              </div>
+
               <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 mb-6">
                 <label className="flex items-center justify-center px-4 py-3 bg-red-600 hover:bg-red-700 text-white rounded-xl font-semibold cursor-pointer transition-all duration-300 shadow-sm text-xs">
                   <Video className="w-4 h-4 mr-2" />
@@ -2751,67 +2941,156 @@ Tips:
                   disabled={uploadingMedia}
                 >
                   <ImageIcon className="w-4 h-4 mr-2" />
-                  Image URL
+                  Quick URL Prompt
                 </button>
               </div>
               
-              <p className="text-xs text-gray-500 mb-4">🎥 Upload MP4/WebM videos directly or add video/image URLs. Videos will auto-play on hover in CNN news mode!</p>
+              <p className="text-xs text-gray-500 mb-4">🎥 Upload images/videos or paste image links. Click <strong>Set as OG Image</strong> on any photo card to choose the exact preview image shown on WhatsApp, Facebook &amp; X.</p>
 
               {/* Media Preview */}
-              {media.length > 0 && (
-                <div className="space-y-4">
-                  <p className="text-sm text-gray-600 font-semibold">Added Media ({media.length})</p>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    {media.map((item) => (
-                      <div key={item.id} className="relative bg-gray-50 rounded-lg overflow-hidden">
-                        {item.type === 'image' ? (
-                          <img 
-                            src={item.url} 
-                            alt="Preview" 
-                            className="w-full h-48 object-cover"
-                          />
-                        ) : (() => {
-                          const embed = getVideoEmbed(item.url)
-                          return embed.type === 'iframe' ? (
-                            <iframe
-                              src={embed.src}
-                              className="w-full h-48 rounded"
-                              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                              allowFullScreen
-                            />
-                          ) : (
-                            <video 
-                              src={item.url} 
-                              controls 
-                              className="w-full h-48 object-cover"
-                            />
-                          )
-                        })()}
-                        
-                        {/* Remove Button */}
-                        <button
-                          type="button"
-                          onClick={() => removeMedia(item.id)}
-                          className="absolute top-2 right-2 p-2 bg-red-500 text-white rounded-full hover:bg-red-600 transition-all duration-300"
-                        >
-                          <X className="w-4 h-4" />
-                        </button>
+              {(() => {
+                const activeOgId =
+                  media.find((m) => m.type === 'image' && m.isOg)?.id ||
+                  media.find((m) => m.type === 'image')?.id
+                const activeOgItem = media.find((m) => m.id === activeOgId)
+                const bodySrcMatches = Array.from(
+                  (editorMode === 'html' ? htmlContent : content).matchAll(/<img[^>]+src=["']([^"']+)["']/gi)
+                )
+                  .map((m) => m[1])
+                  .filter((src, idx, arr) => Boolean(src) && arr.indexOf(src) === idx)
+                const unlinkedBodyImages = bodySrcMatches.filter(
+                  (src) => !media.some((m) => m.url === src)
+                )
 
-                        {/* Caption Input */}
-                        <div className="p-3">
-                          <input
-                            type="text"
-                            placeholder="Add a caption (optional)"
-                            value={item.caption || ''}
-                            onChange={(e) => updateMediaCaption(item.id, e.target.value)}
-                            className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                          />
+                return (
+                  <>
+                    {media.length > 0 && (
+                      <div className="space-y-4">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <p className="text-sm text-gray-700 font-semibold">Added Media ({media.length})</p>
+                          {activeOgItem && (
+                            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-800">
+                              <Star className="w-3.5 h-3.5 fill-emerald-600 text-emerald-600" />
+                              OG Share Image Active
+                            </span>
+                          )}
+                        </div>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                          {media.map((item) => {
+                            const isActiveOg = item.type === 'image' && item.id === activeOgId
+                            return (
+                              <div
+                                key={item.id}
+                                className={`relative rounded-xl overflow-hidden border-2 transition-all ${
+                                  isActiveOg
+                                    ? 'border-emerald-500 bg-emerald-50/40 shadow-md'
+                                    : 'border-gray-200 bg-gray-50'
+                                }`}
+                              >
+                                {item.type === 'image' ? (
+                                  <img
+                                    src={item.url}
+                                    alt="Preview"
+                                    className="w-full h-48 object-cover"
+                                  />
+                                ) : (() => {
+                                  const embed = getVideoEmbed(item.url)
+                                  return embed.type === 'iframe' ? (
+                                    <iframe
+                                      src={embed.src}
+                                      className="w-full h-48 rounded"
+                                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                                      allowFullScreen
+                                    />
+                                  ) : (
+                                    <video
+                                      src={item.url}
+                                      controls
+                                      className="w-full h-48 object-cover"
+                                    />
+                                  )
+                                })()}
+
+                                {item.type === 'image' && (
+                                  <div className="absolute top-2 left-2">
+                                    {isActiveOg ? (
+                                      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-600 px-2.5 py-1 text-[11px] font-extrabold text-white shadow">
+                                        <Star className="w-3 h-3 fill-white" />
+                                        OG Share Image
+                                      </span>
+                                    ) : (
+                                      <button
+                                        type="button"
+                                        onClick={() => setAsOgImage(item.id)}
+                                        className="inline-flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-1 text-[11px] font-bold text-slate-800 shadow hover:bg-emerald-600 hover:text-white transition-colors"
+                                      >
+                                        <Star className="w-3 h-3" />
+                                        Set as OG Image
+                                      </button>
+                                    )}
+                                  </div>
+                                )}
+
+                                {/* Remove Button */}
+                                <button
+                                  type="button"
+                                  onClick={() => removeMedia(item.id)}
+                                  className="absolute top-2 right-2 p-2 bg-red-500 text-white rounded-full hover:bg-red-600 transition-all duration-300"
+                                >
+                                  <X className="w-4 h-4" />
+                                </button>
+
+                                {/* Caption Input */}
+                                <div className="p-3">
+                                  <input
+                                    type="text"
+                                    placeholder="Add a caption (optional)"
+                                    value={item.caption || ''}
+                                    onChange={(e) => updateMediaCaption(item.id, e.target.value)}
+                                    className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white"
+                                  />
+                                </div>
+                              </div>
+                            )
+                          })}
                         </div>
                       </div>
-                    ))}
-                  </div>
-                </div>
-              )}
+                    )}
+
+                    {unlinkedBodyImages.length > 0 && (
+                      <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-3.5">
+                        <p className="text-xs font-bold text-slate-700 mb-2">
+                          Images detected inside Post Content — click one to use as OG Share Image:
+                        </p>
+                        <div className="flex flex-wrap gap-2">
+                          {unlinkedBodyImages.slice(0, 6).map((src, idx) => (
+                            <button
+                              key={`${src.slice(0, 48)}-${idx}`}
+                              type="button"
+                              onClick={() =>
+                                addImageWithOgOption(
+                                  {
+                                    id: `body-${Date.now()}-${idx}`,
+                                    type: 'image',
+                                    url: src,
+                                    caption: title || '',
+                                    isOg: true,
+                                  },
+                                  true
+                                )
+                              }
+                              className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:border-emerald-500 hover:text-emerald-700 transition-colors"
+                            >
+                              <img src={src} alt="" className="h-7 w-7 rounded object-cover" />
+                              <span>Use as OG Image</span>
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </>
+                )
+              })()}
 
               {uploadingMedia && (
                 <div className="text-center py-4">

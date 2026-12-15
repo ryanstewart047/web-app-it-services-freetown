@@ -26,6 +26,7 @@ export async function POST(request: NextRequest) {
     revalidatePath('/blog');
     if (postId) {
       revalidatePath(`/blog/${postId}`);
+      revalidatePath(`/api/og-blog-image/${postId}`);
     }
     revalidatePath('/rss.xml');
     revalidatePath('/feed.xml');

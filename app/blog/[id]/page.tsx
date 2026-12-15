@@ -23,6 +23,7 @@ import {
   getPrimaryVideo,
   getVideoEmbed,
   getReadingTime,
+  resolveOgShareImageUrl,
 } from '../blog-utils'
 
 type Props = {
@@ -71,16 +72,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     const publishedTime = post.publishedAt || post.date
     const modifiedTime = post.updatedAt || publishedTime
 
-    // Direct image URL for OG preview (prevents Vercel serverless image rendering origin transfer)
-    const primaryImg = getPrimaryImage(post);
-    let blogImage = primaryImg || `${baseUrl}/assets/images/slide01.jpg`;
-    if (blogImage.startsWith('/')) blogImage = `${baseUrl}${blogImage}`;
-    if (blogImage.includes('github.com') && blogImage.includes('/blob/')) {
-      blogImage = blogImage
-        .replace('https://github.com/', 'https://raw.githubusercontent.com/')
-        .replace('/blob/', '/')
-        .replace(/[?&]raw=true/, '');
-    }
+    // Direct image URL for OG preview (with /api/og-blog-image/[id] automatically handling data: uploads)
+    const blogImage = resolveOgShareImageUrl(post, params.id, baseUrl)
 
     return {
       title: post.title,
@@ -172,9 +165,10 @@ export default async function BlogPostPage({ params }: Props) {
   const readingTime = getReadingTime(post.content)
   const category = getPostCategory(post)
   const heroImage = getPrimaryImage(post)
+  const ogShareImage = resolveOgShareImageUrl(post, params.id)
   const leadExcerpt = getExcerpt(post.content, 240)
   const mediaAttachments = (post.media || []).filter(
-    (item, index) => item.url !== heroImage || index !== 0
+    (item) => item.url !== heroImage
   )
 
   // Find related tech news stories (same category first, then other recent stories) for horizontal carousel discovery
@@ -361,7 +355,7 @@ export default async function BlogPostPage({ params }: Props) {
                   '@type': ['NewsArticle', 'BlogPosting'],
                   headline: post.title,
                   description: leadExcerpt,
-                  image: [heroImage || 'https://www.itservicesfreetown.com/assets/images/slide01.jpg'],
+                  image: [ogShareImage],
                   author: {
                     '@type': 'Organization',
                     name: post.author,
