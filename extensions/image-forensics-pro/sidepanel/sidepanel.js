@@ -20,6 +20,8 @@ let parsedMetaReport = null;
 let parsedEla = null;
 let parsedAi = null;
 let parsedHash = null;
+let parsedLocation = null;
+let locationLookupSeq = 0;
 
 // Tag Tables matching full web forensic inspector
 const TIFF_TAGS = {
@@ -59,10 +61,16 @@ const GPS_TAGS = {
   0x0005: 'GPSAltitudeRef',
   0x0006: 'GPSAltitude',
   0x0007: 'GPSTimeStamp',
+  0x000b: 'GPSDOP',
+  0x000c: 'GPSSpeedRef',
+  0x000d: 'GPSSpeed',
   0x0010: 'GPSImgDirectionRef',
   0x0011: 'GPSImgDirection',
   0x0012: 'GPSMapDatum',
+  0x0017: 'GPSDestBearingRef',
+  0x0018: 'GPSDestBearing',
   0x001d: 'GPSDateStamp',
+  0x001f: 'GPSHPositioningError',
 };
 
 const TYPE_BYTE_SIZE = { 1: 1, 2: 1, 3: 2, 4: 4, 5: 8, 7: 1, 9: 4, 10: 8 };
@@ -392,11 +400,13 @@ function revokeCurrentObjectUrl() {
 }
 
 function resetAnalysisSignals() {
+  locationLookupSeq += 1;
   parsedExif = null;
   parsedMetaReport = null;
   parsedEla = null;
   parsedAi = null;
   parsedHash = null;
+  parsedLocation = null;
   currentFilter = 'normal';
 
   document.querySelectorAll('.btn-filter').forEach((b) => {
@@ -412,6 +422,11 @@ function resetAnalysisSignals() {
   document.getElementById('signalSoftware').textContent = 'None';
   document.getElementById('signalSoftware').style.color = '';
   document.getElementById('signalSource').textContent = '-';
+  const locEl = document.getElementById('signalLocation');
+  if (locEl) {
+    locEl.textContent = 'Checking GPS...';
+    locEl.style.color = '';
+  }
   document.getElementById('signalHash').textContent = '-';
   aiProbText.textContent = '0%';
   aiProgressBar.style.width = '0%';
@@ -553,6 +568,7 @@ function processLoadedImage(src) {
 }
 
 function resetState() {
+  locationLookupSeq += 1;
   revokeCurrentObjectUrl();
   currentImage = null;
   currentBlob = null;
@@ -562,6 +578,7 @@ function resetState() {
   parsedEla = null;
   parsedAi = null;
   parsedHash = null;
+  parsedLocation = null;
 
   showStatus('');
   dropLoaded.classList.add('hidden');
@@ -575,6 +592,11 @@ function resetState() {
   document.getElementById('verdictCircle').className = 'verdict-score-circle';
   document.getElementById('signalHash').textContent = '-';
   document.getElementById('signalSource').textContent = '-';
+  const locEl = document.getElementById('signalLocation');
+  if (locEl) {
+    locEl.textContent = 'No GPS';
+    locEl.style.color = '';
+  }
   document.getElementById('signalEla').textContent = 'Pending Scan';
   document.getElementById('signalEla').style.color = '';
   document.getElementById('signalAi').textContent = 'Pending Scan';
@@ -601,7 +623,7 @@ function resetState() {
   gpsContent.replaceChildren();
   const emptyGps = document.createElement('div');
   emptyGps.className = 'empty-state';
-  emptyGps.textContent = 'No GPS coordinates embedded in this image.';
+  emptyGps.textContent = 'No GPS location data found in this photo.';
   gpsContent.appendChild(emptyGps);
 }
 
@@ -679,10 +701,152 @@ function readIfd(view, tiffStart, ifdOffset, littleEndian, tagMap, values, rawTa
 }
 
 function gpsToDecimal(value, ref) {
-  if (!Array.isArray(value) || value.length < 3 || typeof ref !== 'string') return undefined;
-  const decimal = value[0] + value[1] / 60 + value[2] / 3600;
-  if (!Number.isFinite(decimal)) return undefined;
-  return ref === 'S' || ref === 'W' ? -decimal : decimal;
+  let decimal;
+  if (Array.isArray(value)) {
+    if (value.length < 3 || typeof ref !== 'string') return undefined;
+    const d = Number(value[0]);
+    const m = Number(value[1]);
+    const s = Number(value[2]);
+    if (!Number.isFinite(d) || !Number.isFinite(m) || !Number.isFinite(s)) return undefined;
+    decimal = Math.abs(d) + m / 60 + s / 3600;
+  } else if (typeof value === 'number' && Number.isFinite(value)) {
+    decimal = value;
+  } else {
+    return undefined;
+  }
+
+  if (!Number.isFinite(decimal) || Math.abs(decimal) > 180) return undefined;
+  const normRef = typeof ref === 'string' ? ref.trim().toUpperCase() : '';
+  if (normRef.startsWith('S') || normRef.startsWith('W')) return -Math.abs(decimal);
+  if (normRef.startsWith('N') || normRef.startsWith('E')) return Math.abs(decimal);
+  return typeof ref === 'string' && normRef ? undefined : decimal;
+}
+
+function formatDms(decimal, isLat) {
+  if (!Number.isFinite(decimal)) return '';
+  const hemi = isLat ? (decimal >= 0 ? 'N' : 'S') : (decimal >= 0 ? 'E' : 'W');
+  const abs = Math.abs(decimal);
+  const deg = Math.floor(abs);
+  const minFloat = (abs - deg) * 60;
+  const min = Math.floor(minFloat);
+  const sec = ((minFloat - min) * 60).toFixed(2);
+  return `${deg}° ${String(min).padStart(2, '0')}' ${sec.padStart(5, '0')}" ${hemi}`;
+}
+
+function formatCompassHeading(deg, ref) {
+  if (!Number.isFinite(deg)) return '';
+  const normalized = ((deg % 360) + 360) % 360;
+  const dirs = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+  const cardinal = dirs[Math.round(normalized / 45) % 8];
+  const normRef = typeof ref === 'string' ? ref.trim().toUpperCase() : '';
+  const refLabel = normRef === 'M' ? 'Magnetic North' : normRef === 'T' ? 'True North' : '';
+  return refLabel ? `${Math.round(normalized)}° ${cardinal} (${refLabel})` : `${Math.round(normalized)}° ${cardinal}`;
+}
+
+function formatGpsTimestamp(dateStr, timeArr) {
+  const datePart = typeof dateStr === 'string' && dateStr.trim() ? dateStr.trim().replace(/:/g, '-') : '';
+  let timePart = '';
+  if (Array.isArray(timeArr) && timeArr.length >= 3) {
+    const h = Number(timeArr[0]);
+    const m = Number(timeArr[1]);
+    const s = Number(timeArr[2]);
+    if (Number.isFinite(h) && Number.isFinite(m) && Number.isFinite(s)) {
+      timePart = `${String(Math.floor(h)).padStart(2, '0')}:${String(Math.floor(m)).padStart(2, '0')}:${String(Math.floor(s)).padStart(2, '0')} UTC`;
+    }
+  }
+  return [datePart, timePart].filter(Boolean).join(' ');
+}
+
+function encodePlusCode(latitude, longitude) {
+  if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return '';
+  const alphabet = '23456789CFGHJMPQRVWX';
+  const clampedLat = Math.max(-90, Math.min(90, latitude));
+  const normLon = ((((longitude + 180) % 360) + 360) % 360) - 180;
+  let latInt = Math.min(180 * 8000 - 1, Math.floor((clampedLat + 90) * 8000 + 1e-9));
+  let lonInt = Math.min(360 * 8000 - 1, Math.floor((normLon + 180) * 8000 + 1e-9));
+
+  const pairs = [];
+  for (let i = 0; i < 5; i++) {
+    const latDigit = alphabet[latInt % 20];
+    const lonDigit = alphabet[lonInt % 20];
+    pairs.unshift(`${latDigit}${lonDigit}`);
+    latInt = Math.floor(latInt / 20);
+    lonInt = Math.floor(lonInt / 20);
+  }
+  return `${pairs.slice(0, 4).join('')}+${pairs[4]}`;
+}
+
+function parseXmpCoordinate(rawVal) {
+  if (typeof rawVal !== 'string' || !rawVal.trim()) return undefined;
+  const trimmed = rawVal.trim();
+  const hemiMatch = trimmed.match(/([NSEW])$/i);
+  const hemi = hemiMatch ? hemiMatch[1].toUpperCase() : '';
+  const body = hemiMatch ? trimmed.slice(0, -1).trim() : trimmed;
+  const parts = body.split(',').map((p) => Number(p.trim())).filter((n) => Number.isFinite(n));
+  if (parts.length === 0) return undefined;
+
+  let decimal;
+  if (parts.length === 1) {
+    decimal = parts[0];
+  } else if (parts.length === 2) {
+    decimal = Math.abs(parts[0]) + parts[1] / 60;
+    if (parts[0] < 0) decimal = -decimal;
+  } else {
+    decimal = Math.abs(parts[0]) + parts[1] / 60 + parts[2] / 3600;
+    if (parts[0] < 0) decimal = -decimal;
+  }
+  if (!Number.isFinite(decimal) || Math.abs(decimal) > 180) return undefined;
+  if (hemi === 'S' || hemi === 'W') return -Math.abs(decimal);
+  if (hemi === 'N' || hemi === 'E') return Math.abs(decimal);
+  return decimal;
+}
+
+function parseXmpGpsFromText(text) {
+  if (typeof text !== 'string' || !text.includes('GPS')) return undefined;
+  const readTag = (name) => {
+    const elMatch = text.match(new RegExp(`<${name}>([^<]+)</${name}>`, 'i'));
+    if (elMatch) return elMatch[1].trim();
+    const attrMatch = text.match(new RegExp(`${name}=["']([^"']+)["']`, 'i'));
+    return attrMatch ? attrMatch[1].trim() : '';
+  };
+
+  const lat = parseXmpCoordinate(readTag('exif:GPSLatitude'));
+  const lon = parseXmpCoordinate(readTag('exif:GPSLongitude'));
+  if (lat === undefined || lon === undefined || Math.abs(lat) > 90 || Math.abs(lon) > 180) {
+    return undefined;
+  }
+
+  let altitude;
+  const altRaw = readTag('exif:GPSAltitude');
+  if (altRaw) {
+    if (altRaw.includes('/')) {
+      const [num, den] = altRaw.split('/').map(Number);
+      if (Number.isFinite(num) && Number.isFinite(den) && den !== 0) altitude = num / den;
+    } else {
+      const parsedAlt = Number(altRaw);
+      if (Number.isFinite(parsedAlt)) altitude = parsedAlt;
+    }
+  }
+
+  const altRef = readTag('exif:GPSAltitudeRef');
+  const dirRaw = readTag('exif:GPSImgDirection');
+  let heading;
+  if (dirRaw && dirRaw.includes('/')) {
+    const [num, den] = dirRaw.split('/').map(Number);
+    if (Number.isFinite(num) && Number.isFinite(den) && den !== 0) heading = num / den;
+  } else if (dirRaw && Number.isFinite(Number(dirRaw))) {
+    heading = Number(dirRaw);
+  }
+
+  return {
+    latitude: lat,
+    longitude: lon,
+    altitude,
+    altitudeBelowSeaLevel: altRef === '1',
+    heading,
+    headingRef: readTag('exif:GPSImgDirectionRef') || undefined,
+    source: 'XMP Metadata',
+  };
 }
 
 function parseTiffExifBlock(buffer, exifStart, byteLength) {
@@ -702,6 +866,7 @@ function parseTiffExifBlock(buffer, exifStart, byteLength) {
 
   const lat = gpsToDecimal(values.GPSLatitude, values.GPSLatitudeRef);
   const lon = gpsToDecimal(values.GPSLongitude, values.GPSLongitudeRef);
+  const hasCoords = lat !== undefined && lon !== undefined && Math.abs(lat) <= 90 && Math.abs(lon) <= 180;
 
   return {
     make: typeof values.Make === 'string' ? values.Make : undefined,
@@ -714,7 +879,24 @@ function parseTiffExifBlock(buffer, exifStart, byteLength) {
     fNumber: values.FNumber,
     iso: values.ISOSpeedRatings,
     focalLength: values.FocalLength,
-    gps: lat !== undefined && lon !== undefined ? { latitude: lat, longitude: lon, altitude: values.GPSAltitude } : undefined,
+    gps: hasCoords
+      ? {
+          latitude: lat,
+          longitude: lon,
+          altitude: typeof values.GPSAltitude === 'number' && Number.isFinite(values.GPSAltitude) ? values.GPSAltitude : undefined,
+          altitudeBelowSeaLevel: Number(values.GPSAltitudeRef) === 1,
+          accuracyMeters: typeof values.GPSHPositioningError === 'number' && Number.isFinite(values.GPSHPositioningError) ? values.GPSHPositioningError : undefined,
+          dop: typeof values.GPSDOP === 'number' && Number.isFinite(values.GPSDOP) ? values.GPSDOP : undefined,
+          heading: typeof values.GPSImgDirection === 'number' && Number.isFinite(values.GPSImgDirection) ? values.GPSImgDirection : undefined,
+          headingRef: typeof values.GPSImgDirectionRef === 'string' ? values.GPSImgDirectionRef : undefined,
+          speed: typeof values.GPSSpeed === 'number' && Number.isFinite(values.GPSSpeed) ? values.GPSSpeed : undefined,
+          speedRef: typeof values.GPSSpeedRef === 'string' ? values.GPSSpeedRef : undefined,
+          gpsDate: typeof values.GPSDateStamp === 'string' ? values.GPSDateStamp : undefined,
+          gpsTime: Array.isArray(values.GPSTimeStamp) ? values.GPSTimeStamp : undefined,
+          datum: typeof values.GPSMapDatum === 'string' ? values.GPSMapDatum : undefined,
+          source: 'EXIF GPS IFD',
+        }
+      : undefined,
     rawTags,
   };
 }
@@ -934,9 +1116,46 @@ function extractAllBinaryMetadata(file, buffer) {
     tags[`PNG:${k}`] = v;
   }
 
+  const effectiveGps = exif?.gps || parseXmpGpsFromText(scanHead);
+  if (effectiveGps) {
+    if (!parsedExif) parsedExif = { gps: effectiveGps };
+    else if (!parsedExif.gps) parsedExif.gps = effectiveGps;
+
+    const latStr = effectiveGps.latitude.toFixed(6);
+    const lonStr = effectiveGps.longitude.toFixed(6);
+    tags['GPS Coordinates'] = `${latStr}, ${lonStr}`;
+    const plusCode = encodePlusCode(effectiveGps.latitude, effectiveGps.longitude);
+    if (plusCode) tags['Plus Code'] = plusCode;
+    if (effectiveGps.accuracyMeters !== undefined) {
+      tags['GPS Accuracy'] = `±${effectiveGps.accuracyMeters.toFixed(1)} m`;
+    }
+    if (effectiveGps.heading !== undefined) {
+      tags['Camera Direction'] = formatCompassHeading(effectiveGps.heading, effectiveGps.headingRef);
+    }
+    const gpsTimeText = formatGpsTimestamp(effectiveGps.gpsDate, effectiveGps.gpsTime);
+    if (gpsTimeText) tags['GPS Time (UTC)'] = gpsTimeText;
+  }
+
   parsedMetaReport = { tags, hasExif: Boolean(exif), detectedAi, detectedEditor };
   renderExifTable(tags);
-  renderGpsCard(exif?.gps);
+
+  const seq = ++locationLookupSeq;
+  if (effectiveGps) {
+    const locEl = document.getElementById('signalLocation');
+    if (locEl) {
+      locEl.textContent = `Finding place (${effectiveGps.latitude.toFixed(4)}, ${effectiveGps.longitude.toFixed(4)})...`;
+      locEl.style.color = 'var(--accent-cyan)';
+    }
+    renderGpsCard(effectiveGps, { status: 'loading' }, seq);
+    resolvePreciseGpsLocation(effectiveGps, seq);
+  } else {
+    const locEl = document.getElementById('signalLocation');
+    if (locEl) {
+      locEl.textContent = 'No GPS';
+      locEl.style.color = 'var(--text-muted)';
+    }
+    renderGpsCard(undefined);
+  }
 }
 
 function renderExifTable(tags) {
@@ -971,44 +1190,285 @@ function renderExifTable(tags) {
   container.appendChild(table);
 }
 
-function renderGpsCard(gps) {
+async function fetchReverseGeocodePrimary(lat, lon, signal) {
+  const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lon)}&zoom=18&addressdetails=1&accept-language=en`;
+  const res = await fetch(url, {
+    signal,
+    headers: { Accept: 'application/json' },
+  });
+  if (!res.ok) throw new Error(`Nominatim HTTP ${res.status}`);
+  const data = await res.json();
+  if (!data || data.error) throw new Error(data?.error || 'No address data');
+
+  const addr = data.address || {};
+  const street = [addr.house_number, addr.road || addr.pedestrian || addr.footway || addr.path].filter(Boolean).join(' ');
+  const landmark = (data.name && data.name !== street ? data.name : '') || addr.amenity || addr.building || addr.tourism || addr.shop || '';
+  const neighborhood = addr.neighbourhood || addr.suburb || addr.quarter || addr.residential || addr.hamlet || '';
+  const city = addr.city || addr.town || addr.village || addr.municipality || addr.county || addr.state_district || '';
+  const state = addr.state || addr.region || '';
+  const country = addr.country || '';
+  const headlineParts = [landmark || street || neighborhood, city || state, country].filter(Boolean);
+
+  return {
+    provider: 'OpenStreetMap Nominatim',
+    headline: headlineParts.join(', ') || data.display_name || `${lat.toFixed(5)}, ${lon.toFixed(5)}`,
+    fullAddress: data.display_name || headlineParts.join(', '),
+    landmark,
+    street,
+    neighborhood,
+    city,
+    state,
+    postcode: addr.postcode || '',
+    country,
+    countryCode: (addr.country_code || '').toUpperCase(),
+    plusCode: encodePlusCode(lat, lon),
+  };
+}
+
+async function fetchReverseGeocodeFallback(lat, lon, signal) {
+  const url = `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${encodeURIComponent(lat)}&longitude=${encodeURIComponent(lon)}&localityLanguage=en`;
+  const res = await fetch(url, { signal, headers: { Accept: 'application/json' } });
+  if (!res.ok) throw new Error(`BigDataCloud HTTP ${res.status}`);
+  const data = await res.json();
+  if (!data || (!data.city && !data.locality && !data.countryName)) {
+    throw new Error('No fallback address data');
+  }
+
+  const neighborhood = data.locality && data.locality !== data.city ? data.locality : '';
+  const city = data.city || data.locality || '';
+  const state = data.principalSubdivision || '';
+  const country = data.countryName || '';
+  const parts = [neighborhood, city, state, country].filter(Boolean);
+
+  return {
+    provider: 'BigDataCloud',
+    headline: [neighborhood || city, state, country].filter(Boolean).join(', '),
+    fullAddress: parts.join(', '),
+    landmark: '',
+    street: '',
+    neighborhood,
+    city,
+    state,
+    postcode: data.postcode || '',
+    country,
+    countryCode: (data.countryCode || '').toUpperCase(),
+    plusCode: data.plusCode || encodePlusCode(lat, lon),
+  };
+}
+
+async function resolvePreciseGpsLocation(gps, seq) {
+  if (!gps || !Number.isFinite(gps.latitude) || !Number.isFinite(gps.longitude)) return;
+  const lat = gps.latitude;
+  const lon = gps.longitude;
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 8000);
+
+  try {
+    let location = null;
+    try {
+      location = await fetchReverseGeocodePrimary(lat, lon, controller.signal);
+    } catch {
+      location = await fetchReverseGeocodeFallback(lat, lon, controller.signal);
+    }
+
+    if (seq !== locationLookupSeq) return;
+    parsedLocation = location;
+
+    const locEl = document.getElementById('signalLocation');
+    if (locEl) {
+      locEl.textContent = location.headline;
+      locEl.style.color = 'var(--accent-cyan)';
+    }
+
+    if (parsedMetaReport?.tags) {
+      parsedMetaReport.tags['Location Taken'] = location.headline;
+      if (location.fullAddress && location.fullAddress !== location.headline) {
+        parsedMetaReport.tags['Full Street Address'] = location.fullAddress;
+      }
+      renderExifTable(parsedMetaReport.tags);
+    }
+
+    renderGpsCard(gps, { status: 'resolved', location }, seq);
+  } catch (err) {
+    if (seq !== locationLookupSeq) return;
+    const plusCode = encodePlusCode(lat, lon);
+    parsedLocation = {
+      provider: 'Offline GPS Only',
+      headline: `${lat.toFixed(5)}, ${lon.toFixed(5)}`,
+      fullAddress: '',
+      plusCode,
+    };
+    const locEl = document.getElementById('signalLocation');
+    if (locEl) {
+      locEl.textContent = `${lat.toFixed(5)}, ${lon.toFixed(5)} (Offline)`;
+      locEl.style.color = 'var(--accent-amber)';
+    }
+    renderGpsCard(gps, { status: 'error', error: err?.message || 'Address lookup unavailable' }, seq);
+  } finally {
+    clearTimeout(timeoutId);
+  }
+}
+
+function appendGpsRow(table, label, value) {
+  if (!value) return;
+  const tr = document.createElement('tr');
+  const th = document.createElement('th');
+  th.textContent = label;
+  const td = document.createElement('td');
+  td.textContent = String(value);
+  tr.appendChild(th);
+  tr.appendChild(td);
+  table.appendChild(tr);
+}
+
+function renderGpsCard(gps, geoState = null, seq = locationLookupSeq) {
   const gpsContent = document.getElementById('gpsContent');
   gpsContent.replaceChildren();
 
   if (!gps || !Number.isFinite(gps.latitude) || !Number.isFinite(gps.longitude)) {
     const empty = document.createElement('div');
     empty.className = 'empty-state';
-    empty.textContent = 'No GPS coordinates embedded in this image.';
+    empty.textContent = 'No GPS location data found in this photo. Social apps often erase location tags when sending images.';
     gpsContent.appendChild(empty);
     return;
   }
 
   const lat = gps.latitude.toFixed(6);
   const lon = gps.longitude.toFixed(6);
+  const dmsText = `${formatDms(gps.latitude, true)}, ${formatDms(gps.longitude, false)}`;
+  const plusCode = geoState?.location?.plusCode || encodePlusCode(gps.latitude, gps.longitude);
+
   const wrap = document.createElement('div');
   wrap.className = 'gps-meta-wrap';
 
-  const latDiv = document.createElement('div');
-  latDiv.textContent = `Latitude: ${lat}°`;
-  const lonDiv = document.createElement('div');
-  lonDiv.textContent = `Longitude: ${lon}°`;
-  wrap.appendChild(latDiv);
-  wrap.appendChild(lonDiv);
+  const addrBox = document.createElement('div');
+  addrBox.className = 'gps-address-box';
 
-  if (gps.altitude !== undefined && Number.isFinite(Number(gps.altitude))) {
-    const altDiv = document.createElement('div');
-    altDiv.textContent = `Altitude: ${Number(gps.altitude).toFixed(1)} m`;
-    wrap.appendChild(altDiv);
+  const kicker = document.createElement('div');
+  kicker.className = 'gps-address-kicker';
+  const primary = document.createElement('div');
+  primary.className = 'gps-address-primary';
+  const full = document.createElement('div');
+  full.className = 'gps-address-full';
+
+  if (geoState?.status === 'resolved' && geoState.location) {
+    const loc = geoState.location;
+    kicker.textContent = `Exact Place Found (${loc.provider})`;
+    primary.textContent = loc.headline;
+    if (loc.fullAddress && loc.fullAddress !== loc.headline) {
+      full.textContent = loc.fullAddress;
+    }
+  } else if (geoState?.status === 'loading') {
+    kicker.textContent = 'Finding Street Address...';
+    primary.textContent = `Coordinates: ${lat}, ${lon}`;
+    full.textContent = 'Looking up nearby street, town, and country from photo GPS.';
+  } else if (geoState?.status === 'error') {
+    kicker.textContent = 'Coordinates Found (Address Lookup Unavailable)';
+    primary.textContent = `${lat}, ${lon}`;
+    full.textContent = 'Could not reach the map service right now. You can retry or open the pin in Google Maps below.';
+  } else {
+    kicker.textContent = 'GPS Coordinates Found';
+    primary.textContent = `${lat}, ${lon}`;
   }
 
-  const mapLink = document.createElement('a');
-  mapLink.href = `https://www.google.com/maps?q=${encodeURIComponent(`${lat},${lon}`)}`;
-  mapLink.target = '_blank';
-  mapLink.rel = 'noopener noreferrer';
-  mapLink.className = 'gps-map-link';
-  mapLink.textContent = 'Open Coordinates in Google Maps ↗';
-  wrap.appendChild(mapLink);
+  addrBox.appendChild(kicker);
+  addrBox.appendChild(primary);
+  if (full.textContent) addrBox.appendChild(full);
+  wrap.appendChild(addrBox);
 
+  const table = document.createElement('table');
+  table.className = 'gps-detail-table';
+
+  if (geoState?.status === 'resolved' && geoState.location) {
+    const loc = geoState.location;
+    appendGpsRow(table, 'Landmark / Spot', loc.landmark);
+    appendGpsRow(table, 'Street / Road', loc.street);
+    appendGpsRow(table, 'Area / Suburb', loc.neighborhood);
+    appendGpsRow(table, 'City / Town', loc.city);
+    appendGpsRow(table, 'State / Region', loc.state);
+    appendGpsRow(table, 'Country', [loc.country, loc.postcode].filter(Boolean).join(' • '));
+  }
+
+  appendGpsRow(table, 'Decimal Coords', `${lat}, ${lon}`);
+  appendGpsRow(table, 'DMS Coords', dmsText);
+  appendGpsRow(table, 'Plus Code', plusCode);
+
+  if (gps.accuracyMeters !== undefined) {
+    appendGpsRow(table, 'GPS Accuracy', `Within ±${gps.accuracyMeters.toFixed(1)} meters`);
+  } else if (gps.dop !== undefined) {
+    appendGpsRow(table, 'GPS Signal Quality', `DOP ${gps.dop.toFixed(1)}`);
+  }
+
+  if (gps.altitude !== undefined && Number.isFinite(Number(gps.altitude))) {
+    const seaLabel = gps.altitudeBelowSeaLevel ? 'below sea level' : 'above sea level';
+    appendGpsRow(table, 'Elevation', `${Number(gps.altitude).toFixed(1)} m ${seaLabel}`);
+  }
+
+  if (gps.heading !== undefined) {
+    appendGpsRow(table, 'Camera Facing', formatCompassHeading(gps.heading, gps.headingRef));
+  }
+
+  if (gps.speed !== undefined) {
+    const unitMap = { K: 'km/h', M: 'mph', N: 'knots' };
+    const unit = unitMap[String(gps.speedRef || 'K').toUpperCase()] || 'km/h';
+    appendGpsRow(table, 'Movement Speed', `${gps.speed.toFixed(1)} ${unit}`);
+  }
+
+  const timeText = formatGpsTimestamp(gps.gpsDate, gps.gpsTime);
+  if (timeText) appendGpsRow(table, 'GPS Clock (UTC)', timeText);
+  if (gps.source) appendGpsRow(table, 'Tag Source', gps.source);
+
+  wrap.appendChild(table);
+
+  const actions = document.createElement('div');
+  actions.className = 'gps-actions-row';
+
+  const gmapLink = document.createElement('a');
+  gmapLink.href = `https://www.google.com/maps?q=${encodeURIComponent(`${lat},${lon}`)}`;
+  gmapLink.target = '_blank';
+  gmapLink.rel = 'noopener noreferrer';
+  gmapLink.className = 'gps-map-link';
+  gmapLink.textContent = 'Google Maps ↗';
+  actions.appendChild(gmapLink);
+
+  const osmLink = document.createElement('a');
+  osmLink.href = `https://www.openstreetmap.org/?mlat=${encodeURIComponent(lat)}&mlon=${encodeURIComponent(lon)}#map=18/${encodeURIComponent(lat)}/${encodeURIComponent(lon)}`;
+  osmLink.target = '_blank';
+  osmLink.rel = 'noopener noreferrer';
+  osmLink.className = 'gps-map-link secondary';
+  osmLink.textContent = 'OpenStreetMap ↗';
+  actions.appendChild(osmLink);
+
+  const copyBtn = document.createElement('button');
+  copyBtn.type = 'button';
+  copyBtn.className = 'gps-copy-btn';
+  copyBtn.textContent = 'Copy Coords';
+  copyBtn.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(`${lat}, ${lon}`);
+      copyBtn.textContent = 'Copied!';
+      setTimeout(() => {
+        copyBtn.textContent = 'Copy Coords';
+      }, 1500);
+    } catch {
+      copyBtn.textContent = `${lat}, ${lon}`;
+    }
+  });
+  actions.appendChild(copyBtn);
+
+  if (geoState?.status === 'error') {
+    const retryBtn = document.createElement('button');
+    retryBtn.type = 'button';
+    retryBtn.className = 'gps-copy-btn';
+    retryBtn.textContent = 'Retry Address';
+    retryBtn.addEventListener('click', async () => {
+      renderGpsCard(gps, { status: 'loading' }, seq);
+      await resolvePreciseGpsLocation(gps, seq);
+    });
+    actions.appendChild(retryBtn);
+  }
+
+  wrap.appendChild(actions);
   gpsContent.appendChild(wrap);
 }
 
@@ -1439,6 +1899,9 @@ async function exportForensicDossier() {
       <tr><th>Audit Date (UTC)</th><td>${escapeHtml(new Date().toUTCString())}</td></tr>
       <tr><th>Analyzed Dimensions</th><td>${escapeHtml(metaDim.textContent)}</td></tr>
       <tr><th>Inferred Source</th><td>${escapeHtml(document.getElementById('signalSource').textContent)}</td></tr>
+      <tr><th>Location Taken</th><td>${escapeHtml(document.getElementById('signalLocation')?.textContent || 'No GPS')}</td></tr>
+      ${parsedExif?.gps ? `<tr><th>Exact GPS Pin</th><td>${escapeHtml(`${parsedExif.gps.latitude.toFixed(6)}, ${parsedExif.gps.longitude.toFixed(6)} (${formatDms(parsedExif.gps.latitude, true)}, ${formatDms(parsedExif.gps.longitude, false)}) • Plus Code: ${encodePlusCode(parsedExif.gps.latitude, parsedExif.gps.longitude)}`)}</td></tr>` : ''}
+      ${parsedLocation?.fullAddress ? `<tr><th>Full Street Address</th><td>${escapeHtml(parsedLocation.fullAddress)}</td></tr>` : ''}
       ${includeHash ? `<tr><th>SHA-256 Fingerprint</th><td class="hash-box">${escapeHtml(hash)}</td></tr>` : ''}
       <tr><th>Tool</th><td>BridgeTech ForensicLens (v1.0.0)</td></tr>
     </table>

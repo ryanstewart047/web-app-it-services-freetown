@@ -28,7 +28,7 @@ BridgeTech Image Forensics & AI Detector helps anyone check whether a photo is r
 WHAT YOU CAN DO
 • Spot Photo Edits (ELA) — Highlights parts of a picture that look pasted, altered, or resaved differently.
 • Check for AI Photos — Looks for smooth synthetic textures, repeated pixel patterns, and hidden AI tags from AI image tools.
-• Read Camera & Photo Info — Shows the camera brand, model, date taken, editing app name, and saved GPS map location when available.
+• Read Camera & Photo Info — Shows the camera brand, model, date taken, editing app name, and exact street, city, or map pin when GPS data is inside the photo.
 • View Color & Edge Layers — Switch between color channels, edges, and grain views to check shadows and cut-out areas.
 • Save a Free Report — Download a clean report containing the photo scan, details, and unique file fingerprint.
 • Inspect Any Web Photo Fast — Right-click any picture online or scan all photos on the current page to test them in one click.
@@ -39,7 +39,7 @@ HOW TO USE
 3. Click "Upload New Photo" anytime to check another picture.
 
 PRIVACY
-Everything runs privately inside your own browser. Your photos and browsing activity are never sent to external servers or sold.
+Everything runs privately inside your own browser. Photos are never uploaded to external servers. Only when a photo has saved GPS numbers inside it does the extension look up the street and city name from OpenStreetMap Nominatim or BigDataCloud. Your own device location and browsing activity are never collected or sold.
 
 SUPPORT
 Questions or feedback? Contact us at https://www.itservicesfreetown.com/contact.
@@ -57,7 +57,7 @@ Version 1.0.0 — Free public release with instant photo checking, AI scan, came
 | `storage` | Temporarily passes the picked photo link or scanned page photo list from the right-click menu into the side panel. |
 | `activeTab` | Lets the extension read the active page when the user clicks a right-click menu item or page scan button. |
 | `scripting` | Finds visible photo links on the open webpage only when the user clicks "Scan Page Images" or "Scan Page Photos". |
-| `host_permissions: https://*/*, http://*/*` | Lets the side panel download raw image bytes directly from websites that block cross-site canvas access so edit checks and camera tag reading still work. |
+| `host_permissions: https://*/*, http://*/*` | Lets the side panel download raw image bytes directly from websites that block cross-site canvas access so edit checks and camera tag reading still work, and look up a photo's street address when GPS coordinates are inside the image. |
 
 ---
 
@@ -65,7 +65,7 @@ Version 1.0.0 — Free public release with instant photo checking, AI scan, came
 
 - **Privacy Policy URL**: `https://www.itservicesfreetown.com/privacy`
 - **Remote Code**: No, this extension is NOT using remote code.
-- **Collect personal or user data?**: No.
+- **Collect personal or user data?**: No. Only the photo's embedded GPS coordinates (when present) are sent to OpenStreetMap Nominatim / BigDataCloud to display a street address; your own location, photos, and browsing history are never collected.
 - **Sell or transfer data to third parties?**: No.
 - **Use data for purposes unrelated to core functionality?**: No.
 
