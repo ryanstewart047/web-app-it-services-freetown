@@ -79,6 +79,8 @@ const imageUrlInput = document.getElementById('imageUrlInput');
 const btnFetchUrl = document.getElementById('btnFetchUrl');
 const btnPickFile = document.getElementById('btnPickFile');
 const btnScanPage = document.getElementById('btnScanPage');
+const btnUploadNew = document.getElementById('btnUploadNew');
+const btnScanPageLoaded = document.getElementById('btnScanPageLoaded');
 const sourceImage = document.getElementById('sourceImage');
 const forensicCanvas = document.getElementById('forensicCanvas');
 const btnToggleSource = document.getElementById('btnToggleSource');
@@ -217,24 +219,40 @@ function initDragAndDrop() {
     btnPickFile.addEventListener('click', () => fileInput.click());
   }
 
-  if (btnScanPage) {
-    btnScanPage.addEventListener('click', async () => {
-      showStatus('Scanning active tab for images...', 'info');
-      try {
-        const res = await chrome.runtime.sendMessage({ type: 'SCAN_ACTIVE_TAB' });
-        if (res?.ok && Array.isArray(res.images)) {
-          if (res.images.length === 0) {
-            showStatus('No inspectable images found on the active tab.', 'info');
-          } else {
-            showStatus(`Found ${res.images.length} image(s) on the active tab.`, 'success');
-          }
-          renderPageImagesGallery(res.images);
-        } else if (res?.error) {
-          showStatus(res.error, 'error');
+  if (btnUploadNew) {
+    btnUploadNew.addEventListener('click', (e) => {
+      e.stopPropagation();
+      fileInput.click();
+    });
+  }
+
+  const runActivePageScan = async () => {
+    showStatus('Scanning open tab for photos...', 'info');
+    try {
+      const res = await chrome.runtime.sendMessage({ type: 'SCAN_ACTIVE_TAB' });
+      if (res?.ok && Array.isArray(res.images)) {
+        if (res.images.length === 0) {
+          showStatus('No photos were found on this page.', 'info');
+        } else {
+          showStatus(`Found ${res.images.length} photo(s) on this page. Tap one to check it.`, 'success');
         }
-      } catch {
-        showStatus('Unable to scan the active tab. Try right-clicking an image directly.', 'error');
+        renderPageImagesGallery(res.images);
+      } else if (res?.error) {
+        showStatus(res.error, 'error');
       }
+    } catch {
+      showStatus('Could not scan this page. Right-click a photo directly instead.', 'error');
+    }
+  };
+
+  if (btnScanPage) {
+    btnScanPage.addEventListener('click', runActivePageScan);
+  }
+
+  if (btnScanPageLoaded) {
+    btnScanPageLoaded.addEventListener('click', (e) => {
+      e.stopPropagation();
+      runActivePageScan();
     });
   }
 
@@ -552,8 +570,8 @@ function resetState() {
   sourceImage.src = '';
 
   document.getElementById('verdictScore').textContent = '0%';
-  document.getElementById('verdictTitle').textContent = 'Awaiting Image Scan';
-  document.getElementById('verdictDesc').textContent = 'Load an image above or right-click any picture on the web to perform automatic forensic analysis.';
+  document.getElementById('verdictTitle').textContent = 'Ready to Check a Photo';
+  document.getElementById('verdictDesc').textContent = 'Upload a photo or right-click any picture online to check if it is real, edited, or AI-made.';
   document.getElementById('verdictCircle').className = 'verdict-score-circle';
   document.getElementById('signalHash').textContent = '-';
   document.getElementById('signalSource').textContent = '-';
@@ -1343,16 +1361,16 @@ function updateCompositeVerdict() {
 
   if (composite >= 58) {
     circle.className = 'verdict-score-circle danger';
-    titleEl.textContent = 'High Manipulation / AI Risk';
-    descEl.textContent = 'Strong compression anomalies or synthetic signatures detected. Inspect the ELA and AI Scan tabs.';
+    titleEl.textContent = 'High Chance of Editing or AI';
+    descEl.textContent = 'Strong signs of editing or AI generation were found. Open the ELA and AI Scan tabs to inspect closer.';
   } else if (composite >= 30) {
     circle.className = 'verdict-score-circle warning';
-    titleEl.textContent = 'Edited / Re-encoded Signals Found';
-    descEl.textContent = 'Moderate compression variance, stripped EXIF, or software editing artifacts observed.';
+    titleEl.textContent = 'Signs of Editing or Re-Saving';
+    descEl.textContent = 'Some editing signs, missing camera info, or app saves were found.';
   } else {
     circle.className = 'verdict-score-circle clean';
-    titleEl.textContent = 'Likely Authentic Capture';
-    descEl.textContent = 'Compression blocks, sensor noise consistency, and metadata show low manipulation risk.';
+    titleEl.textContent = 'Looks Like a Real Photo';
+    descEl.textContent = 'No strong signs of editing or AI generation were found.';
   }
 }
 

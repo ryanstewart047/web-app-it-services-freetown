@@ -43,15 +43,15 @@
       <input type="file" id="fileInput" accept="image/*" class="file-input-hidden">
       <div class="drop-empty" id="dropEmpty">
         <div class="drop-icon" aria-hidden="true">🔍</div>
-        <div class="drop-title">Drop an Image, Pick a File, or Right-Click Any Web Photo</div>
-        <div class="drop-sub">Supports JPEG, PNG, WebP, AVIF, GIF • 100% Local Browser Analysis</div>
+        <div class="drop-title">Drop a Photo Here or Right-Click Any Web Image</div>
+        <div class="drop-sub">Works with JPEG, PNG, WebP, AVIF, and GIF • Runs privately on your device</div>
         <div class="url-input-row">
-          <input type="url" id="imageUrlInput" placeholder="Paste image URL (https://...)..." class="url-input">
+          <input type="url" id="imageUrlInput" placeholder="Or paste an image link (https://...)..." class="url-input">
           <button type="button" id="btnFetchUrl" class="btn-sm">Load</button>
         </div>
         <div class="quick-actions-row">
-          <button type="button" id="btnPickFile" class="btn-sm btn-secondary-outline">Choose File</button>
-          <button type="button" id="btnScanPage" class="btn-sm btn-secondary-outline">Scan Open Tab Images</button>
+          <button type="button" id="btnPickFile" class="btn-sm btn-secondary-outline">Upload Photo</button>
+          <button type="button" id="btnScanPage" class="btn-sm btn-secondary-outline">Scan Page Photos</button>
         </div>
       </div>
 
@@ -60,12 +60,16 @@
           <img id="sourceImage" alt="Target image preview" class="preview-img">
           <canvas id="forensicCanvas" class="hidden"></canvas>
           <div class="preview-overlay-controls">
-            <button type="button" id="btnToggleSource" class="btn-micro" title="Toggle Original / Analysis View">👁 Original</button>
-            <button type="button" id="btnResetImage" class="btn-micro btn-danger" title="Analyze New Image">✕ Reset</button>
+            <button type="button" id="btnToggleSource" class="btn-micro" title="Switch between original and scan view">👁 Original</button>
+            <button type="button" id="btnResetImage" class="btn-micro btn-danger" title="Clear this scan">✕ Clear</button>
           </div>
         </div>
         <div class="image-meta-bar" id="imageBasicMeta">
           <span id="metaDim">-</span> • <span id="metaSize">-</span> • <span id="metaFormat">-</span>
+        </div>
+        <div class="quick-actions-row">
+          <button type="button" id="btnUploadNew" class="btn-sm btn-upload-new">📁 Upload New Photo</button>
+          <button type="button" id="btnScanPageLoaded" class="btn-sm btn-secondary-outline">Scan Page Photos</button>
         </div>
       </div>
     </section>
@@ -89,8 +93,8 @@
             <span class="score-label">RISK</span>
           </div>
           <div class="verdict-summary">
-            <div class="verdict-title" id="verdictTitle">Awaiting Image Scan</div>
-            <div class="verdict-desc" id="verdictDesc">Load an image above or right-click any picture on the web to perform automatic forensic analysis.</div>
+            <div class="verdict-title" id="verdictTitle">Ready to Check a Photo</div>
+            <div class="verdict-desc" id="verdictDesc">Upload a photo or right-click any picture online to check if it is real, edited, or AI-made.</div>
           </div>
         </div>
 
@@ -135,10 +139,10 @@
     <section class="tab-pane" id="pane-ela">
       <div class="card">
         <div class="card-header">
-          <div class="card-title">Error Level Analysis (ELA)</div>
-          <div class="card-badge">Forensic Standard</div>
+          <div class="card-title">Edit Check (ELA)</div>
+          <div class="card-badge">Photo Check</div>
         </div>
-        <p class="card-desc">ELA re-compresses the image and compares 8×8 compression blocks. Localized bright spikes highlight splices, cloned patches, or pasted objects.</p>
+        <p class="card-desc">Bright glowing spots can show parts of a photo that were edited, pasted, or changed.</p>
 
         <div class="control-grid">
           <div class="control-field">
@@ -167,11 +171,11 @@
     <section class="tab-pane" id="pane-ai">
       <div class="card">
         <div class="card-header">
-          <div class="card-title">AI &amp; Deepfake Forensic Detector</div>
+          <div class="card-title">AI Photo Checker</div>
           <!-- PAYMENT OPTION TEMPORARILY DISABLED: <span class="pro-lock-badge" id="aiProLock">PRO</span> -->
           <div class="card-badge">Free Included</div>
         </div>
-        <p class="card-desc">Deterministic pixel and metadata scan checking diffusion smoothness, periodic checkerboard upsampling, color channel misalignment, sensor noise consistency, and C2PA/XMP/PNG AI tags.</p>
+        <p class="card-desc">Checks pixel smoothness, repeating patterns, and hidden AI tags to tell if a picture was made by AI.</p>
 
         <div class="ai-meter-box">
           <div class="ai-meter-header">
@@ -234,9 +238,9 @@
     <section class="tab-pane" id="pane-channels">
       <div class="card">
         <div class="card-header">
-          <div class="card-title">Color Channels &amp; Light Gradients</div>
+          <div class="card-title">Color &amp; Edge Views</div>
         </div>
-        <p class="card-desc">Inspect RGB channels, Sobel edge boundaries, and Laplacian noise residuals to spot spliced objects or lighting mismatches.</p>
+        <p class="card-desc">View separate colors, edges, and grain to spot pasted objects or mismatched lighting.</p>
 
         <div class="channel-buttons">
           <button type="button" class="btn-filter active" data-filter="normal">Normal</button>
@@ -255,11 +259,11 @@
     <section class="tab-pane" id="pane-export">
       <div class="card">
         <div class="card-header">
-          <div class="card-title">Export Forensic Audit Dossier</div>
+          <div class="card-title">Save Full Report</div>
           <!-- PAYMENT OPTION TEMPORARILY DISABLED: <span class="pro-lock-badge">PRO</span> -->
           <div class="card-badge">Free Export</div>
         </div>
-        <p class="card-desc">Download a self-contained HTML forensic dossier containing your active visualization snapshot, metadata tables, AI breakdown, and SHA-256 seal.</p>
+        <p class="card-desc">Save a clean report file with your scan picture, camera info, AI score, and file fingerprint.</p>
 
         <div class="report-options">
           <label class="checkbox-row">

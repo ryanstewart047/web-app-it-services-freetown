@@ -3,7 +3,7 @@
   "name": "BridgeTech Image Forensics & AI Detector",
   "short_name": "ForensicLens",
   "version": "1.0.0",
-  "description": "Analyze web and local images with Error Level Analysis (ELA), AI artifact detection, EXIF metadata, and SHA-256 hashing.",
+  "description": "Check if a photo was edited or made by AI, view hidden camera info, and save a free report.",
   "icons": {
     "16": "icons/icon-16.png",
     "32": "icons/icon-32.png",

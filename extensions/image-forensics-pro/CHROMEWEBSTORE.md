@@ -14,37 +14,37 @@
 
 ---
 
-## 2. Store Descriptions
+## 2. Store Descriptions (Plain, Short & Simple English)
 
 ### Single Purpose Statement (For Chrome Review Dashboard)
-Analyzes web and local images directly in the browser side panel using Error Level Analysis, metadata inspection, color channel filtering, and synthetic artifact checks.
+Checks photos from websites or your device in the browser side panel to spot edits, AI images, and hidden camera details.
 
-### Short Description (120 chars — within 132 char limit)
-Analyze web and local images with Error Level Analysis (ELA), AI artifact detection, EXIF metadata, and SHA-256 hashing.
+### Short Description (86 chars — within 132 char limit)
+Check if a photo was edited or made by AI, view hidden camera info, and save a free report.
 
 ### Detailed Description
-BridgeTech Image Forensics & AI Detector helps journalists, researchers, cybersecurity analysts, and everyday users verify suspicious images directly inside their browser side panel. All features are currently 100% free with no account, subscription, or external upload required.
+BridgeTech Image Forensics & AI Detector helps anyone check whether a photo is real, edited, or made by AI right inside Chrome's side panel. Every tool is 100% free with no account, payment, or server upload needed.
 
-KEY FEATURES
-• Error Level Analysis (ELA) — Re-compresses JPEG blocks and maps localized compression differences to reveal splices, cloned patches, or pasted text.
-• AI & Synthetic Image Detector — Measures diffusion texture uniformity, periodic upsampling patterns, color channel misalignment, sensor noise consistency, and embedded C2PA / XMP / PNG AI generator tags.
-• Camera, PNG & XMP Metadata Reader — Extracts camera make, model, lens details, capture date, exposure settings, editing software signatures, and embedded GPS coordinates.
-• Color Channels & Edge Filters — Isolate Red, Green, Blue, Luminance, Solarise, Sobel Edge Pass, and Laplacian Noise Residual views.
-• Cryptographic SHA-256 Hash & Audit Report — Compute the image's SHA-256 fingerprint and download a printable HTML forensic dossier.
-• Instant Context-Menu & Page Scanning — Right-click any image on the web to inspect it, or scan all images on the active webpage from the side panel.
+WHAT YOU CAN DO
+• Spot Photo Edits (ELA) — Highlights parts of a picture that look pasted, altered, or resaved differently.
+• Check for AI Photos — Looks for smooth synthetic textures, repeated pixel patterns, and hidden AI tags from AI image tools.
+• Read Camera & Photo Info — Shows the camera brand, model, date taken, editing app name, and saved GPS map location when available.
+• View Color & Edge Layers — Switch between color channels, edges, and grain views to check shadows and cut-out areas.
+• Save a Free Report — Download a clean report containing the photo scan, details, and unique file fingerprint.
+• Inspect Any Web Photo Fast — Right-click any picture online or scan all photos on the current page to test them in one click.
 
 HOW TO USE
-1. Click the toolbar icon to open the side panel, or right-click any photo on a webpage and choose "Inspect Image with ForensicLens".
-2. Review the automatic Verdict, ELA heatmap, AI probability score, and extracted metadata tabs.
-3. Export a downloadable forensic audit report whenever needed.
+1. Click the extension icon, or right-click any picture online and choose "Inspect Image with ForensicLens".
+2. See the quick risk score, edit check, AI check, and camera details.
+3. Click "Upload New Photo" anytime to check another picture.
 
 PRIVACY
-All image analysis runs 100% locally inside your browser. No images, browsing history, or personal data are collected or transmitted to external servers.
+Everything runs privately inside your own browser. Your photos and browsing activity are never sent to external servers or sold.
 
 SUPPORT
-Questions or bug reports? Visit https://www.itservicesfreetown.com/contact.
+Questions or feedback? Contact us at https://www.itservicesfreetown.com/contact.
 
-Version 1.0.0 — Initial public release with full free access to ELA, deterministic AI & C2PA detection, PNG/WebP/JPEG metadata parsing, page image scanning, and HTML dossier export.
+Version 1.0.0 — Free public release with instant photo checking, AI scan, camera info viewer, page photo scanner, and free report download.
 
 ---
 
@@ -52,19 +52,19 @@ Version 1.0.0 — Initial public release with full free access to ELA, determini
 
 | Permission | Plain-English Reason for Chrome Web Store Reviewers |
 |---|---|
-| `sidePanel` | Opens the image forensics workspace in Chrome's side panel alongside the webpage the user is viewing. |
-| `contextMenus` | Adds "Inspect Image with ForensicLens" when right-clicking an image and "Scan Page Images with ForensicLens" when right-clicking a webpage. |
-| `storage` | Temporarily passes the selected image URL or scanned page image list between the background handler and the side panel via session storage. |
-| `activeTab` | Grants temporary access to the active tab when the user right-clicks a page or image to inspect it. |
-| `scripting` | Extracts visible image URLs from the active webpage only when the user clicks "Scan Page Images" or "Scan Open Tab Images". |
-| `host_permissions: https://*/*, http://*/*` | Allows fetching raw image bytes directly inside the side panel for pixel-level ELA and binary EXIF/XMP/SHA-256 inspection on websites whose image hosts do not send cross-origin headers. |
+| `sidePanel` | Opens the photo checker workspace in Chrome's side panel next to the page the user is viewing. |
+| `contextMenus` | Adds "Inspect Image with ForensicLens" when right-clicking a photo and "Scan Page Images with ForensicLens" on a webpage. |
+| `storage` | Temporarily passes the picked photo link or scanned page photo list from the right-click menu into the side panel. |
+| `activeTab` | Lets the extension read the active page when the user clicks a right-click menu item or page scan button. |
+| `scripting` | Finds visible photo links on the open webpage only when the user clicks "Scan Page Images" or "Scan Page Photos". |
+| `host_permissions: https://*/*, http://*/*` | Lets the side panel download raw image bytes directly from websites that block cross-site canvas access so edit checks and camera tag reading still work. |
 
 ---
 
 ## 4. Privacy Practices & Data Use Disclosures
 
 - **Privacy Policy URL**: `https://www.itservicesfreetown.com/privacy`
-- **Remote Code**: No, this extension is NOT using remote code (all JavaScript executes locally from the extension package).
+- **Remote Code**: No, this extension is NOT using remote code.
 - **Collect personal or user data?**: No.
 - **Sell or transfer data to third parties?**: No.
 - **Use data for purposes unrelated to core functionality?**: No.
@@ -74,7 +74,7 @@ Version 1.0.0 — Initial public release with full free access to ELA, determini
 ## 5. Required Store Graphics & Packaging Checklist
 
 - **Store Icon**: `icons/icon-128.png` (128×128 PNG)
-- **Screenshots**: Capture 1–5 screenshots at **1280×800** or **640×400** showing the Verdict, ELA heatmap, EXIF table, and AI Scan tabs in action.
+- **Screenshots**: Upload 1–5 screenshots sized **1280×800** or **640×400** showing the Verdict, Edit Check (ELA), AI Checker, and Camera Info tabs.
 - **Small Promo Tile** (recommended): 440×280 PNG/JPEG.
 - **Package ZIP command** (run inside `extensions/image-forensics-pro`, excluding `CHROMEWEBSTORE.md` & `.DS_Store`):
   ```bash

@@ -923,6 +923,22 @@ body {
   color: #fff;
 }
 
+.btn-upload-new {
+  flex: 1.25;
+  background: rgba(6, 182, 212, 0.16);
+  border: 1px solid rgba(6, 182, 212, 0.45);
+  color: #a5f3fc;
+  font-weight: 700;
+  padding: 7px 10px;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+
+.btn-upload-new:hover {
+  background: rgba(6, 182, 212, 0.28);
+  border-color: var(--primary);
+  color: #fff;
+}
+
 .page-images-card {
   display: flex;
   flex-direction: column;
