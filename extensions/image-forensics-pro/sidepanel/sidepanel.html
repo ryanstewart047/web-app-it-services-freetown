@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>BridgeTech ForensicLens Pro</title>
+  <title>BridgeTech ForensicLens — Image Forensics &amp; AI Detector</title>
   <link rel="stylesheet" href="sidepanel.css">
 </head>
 <body>
@@ -11,57 +11,73 @@
   <header class="app-header">
     <div class="brand-row">
       <div class="brand-badge">
-        <img src="../icons/icon-32.png" alt="BS" class="brand-icon">
+        <img src="../icons/icon-32.png" alt="BridgeTech Forensics icon" class="brand-icon">
         <div class="brand-titles">
           <div class="brand-name">BridgeTech <span class="brand-accent">Forensics</span></div>
-          <div class="brand-sub">Image Forensics & AI Detector</div>
+          <div class="brand-sub">Image Forensics &amp; AI Detector</div>
         </div>
       </div>
-      <div class="tier-pill" id="tierBadge">
+      <div class="tier-pill free-unlimited" id="tierBadge">
         <span class="pill-dot"></span>
-        <span id="tierText">FREE TIER</span>
+        <span id="tierText">FREE UNLIMITED</span>
       </div>
     </div>
 
     <!-- Mode Tabs -->
-    <nav class="nav-tabs">
-      <button class="nav-tab active" data-tab="overview">Verdict</button>
-      <button class="nav-tab" data-tab="ela">ELA</button>
-      <button class="nav-tab" data-tab="ai">AI Scan</button>
-      <button class="nav-tab" data-tab="exif">EXIF</button>
-      <button class="nav-tab" data-tab="channels">Channels</button>
-      <button class="nav-tab" data-tab="export">Report</button>
+    <nav class="nav-tabs" aria-label="Forensic tools">
+      <button type="button" class="nav-tab active" data-tab="overview">Verdict</button>
+      <button type="button" class="nav-tab" data-tab="ela">ELA</button>
+      <button type="button" class="nav-tab" data-tab="ai">AI Scan</button>
+      <button type="button" class="nav-tab" data-tab="exif">EXIF</button>
+      <button type="button" class="nav-tab" data-tab="channels">Channels</button>
+      <button type="button" class="nav-tab" data-tab="export">Report</button>
     </nav>
   </header>
 
   <!-- Main Scrollable Content -->
   <main class="main-content">
+    <div id="statusBanner" class="status-banner hidden" role="status" aria-live="polite"></div>
+
     <!-- Image Drop & Target Section -->
     <section class="drop-section" id="dropZone">
       <input type="file" id="fileInput" accept="image/*" class="file-input-hidden">
       <div class="drop-empty" id="dropEmpty">
-        <div class="drop-icon">🔍</div>
-        <div class="drop-title">Drop an Image or Right-Click Web Image</div>
-        <div class="drop-sub">Supports JPEG, PNG, WebP, AVIF, TIFF</div>
+        <div class="drop-icon" aria-hidden="true">🔍</div>
+        <div class="drop-title">Drop an Image, Pick a File, or Right-Click Any Web Photo</div>
+        <div class="drop-sub">Supports JPEG, PNG, WebP, AVIF, GIF • 100% Local Browser Analysis</div>
         <div class="url-input-row">
-          <input type="url" id="imageUrlInput" placeholder="Or paste image URL..." class="url-input">
-          <button id="btnFetchUrl" class="btn-sm">Load</button>
+          <input type="url" id="imageUrlInput" placeholder="Paste image URL (https://...)..." class="url-input">
+          <button type="button" id="btnFetchUrl" class="btn-sm">Load</button>
+        </div>
+        <div class="quick-actions-row">
+          <button type="button" id="btnPickFile" class="btn-sm btn-secondary-outline">Choose File</button>
+          <button type="button" id="btnScanPage" class="btn-sm btn-secondary-outline">Scan Open Tab Images</button>
         </div>
       </div>
 
       <div class="drop-loaded hidden" id="dropLoaded">
         <div class="preview-container">
-          <img id="sourceImage" alt="Target" class="preview-img">
+          <img id="sourceImage" alt="Target image preview" class="preview-img">
           <canvas id="forensicCanvas" class="hidden"></canvas>
           <div class="preview-overlay-controls">
-            <button id="btnToggleSource" class="btn-micro" title="Toggle Original / Analysis View">👁 Original</button>
-            <button id="btnResetImage" class="btn-micro btn-danger" title="Analyze New Image">✕ Reset</button>
+            <button type="button" id="btnToggleSource" class="btn-micro" title="Toggle Original / Analysis View">👁 Original</button>
+            <button type="button" id="btnResetImage" class="btn-micro btn-danger" title="Analyze New Image">✕ Reset</button>
           </div>
         </div>
         <div class="image-meta-bar" id="imageBasicMeta">
           <span id="metaDim">-</span> • <span id="metaSize">-</span> • <span id="metaFormat">-</span>
         </div>
       </div>
+    </section>
+
+    <!-- Detected Images on Active Page -->
+    <section class="card page-images-card hidden" id="pageImagesSection">
+      <div class="card-header">
+        <div class="card-title">Images Found on Page (<span id="pageImagesCount">0</span>)</div>
+        <button type="button" id="btnClearPageImages" class="btn-micro">Clear</button>
+      </div>
+      <p class="card-desc">Click any image below to run full ELA, AI, EXIF, and SHA-256 inspection.</p>
+      <div class="page-images-grid" id="pageImagesGrid"></div>
     </section>
 
     <!-- Tab 1: Overview & Verdict -->
@@ -74,18 +90,18 @@
           </div>
           <div class="verdict-summary">
             <div class="verdict-title" id="verdictTitle">Awaiting Image Scan</div>
-            <div class="verdict-desc" id="verdictDesc">Load an image above or right-click any picture on the web to perform forensic analysis.</div>
+            <div class="verdict-desc" id="verdictDesc">Load an image above or right-click any picture on the web to perform automatic forensic analysis.</div>
           </div>
         </div>
 
         <div class="verdict-signals">
           <div class="signal-item">
             <span class="signal-name">Error Level Inconsistency</span>
-            <span class="signal-val" id="signalEla">Clean</span>
+            <span class="signal-val" id="signalEla">Pending Scan</span>
           </div>
           <div class="signal-item">
             <span class="signal-name">AI Synthetic Signature</span>
-            <span class="signal-val" id="signalAi">Not Detected</span>
+            <span class="signal-val" id="signalAi">Pending Scan</span>
           </div>
           <div class="signal-item">
             <span class="signal-name">Camera EXIF Authenticity</span>
@@ -106,12 +122,13 @@
         </div>
       </div>
 
-      <!-- Quick Pro CTA Banner -->
+      <!-- PAYMENT OPTION TEMPORARILY DISABLED — EXTENSION IS 100% FREE TO USE
       <div class="pro-banner" id="proCtaBanner">
         <div class="pro-banner-title">⚡ Unlock ForensicLens PRO</div>
-        <div class="pro-banner-sub">Get Unlimited Deepfake Scans, GPS StreetView Mapping & Exportable PDF Forensic Dossiers.</div>
+        <div class="pro-banner-sub">Get Unlimited Deepfake Scans, GPS StreetView Mapping &amp; Exportable PDF Forensic Dossiers.</div>
         <a href="https://www.itservicesfreetown.com/forensics-pro/pricing" target="_blank" class="btn-pro text-center" style="text-decoration:none; display:block; margin-top:4px;">Upgrade to Pro ($4.99) ↗</a>
       </div>
+      -->
     </section>
 
     <!-- Tab 2: Error Level Analysis (ELA) -->
@@ -121,7 +138,7 @@
           <div class="card-title">Error Level Analysis (ELA)</div>
           <div class="card-badge">Forensic Standard</div>
         </div>
-        <p class="card-desc">ELA identifies regions with differing JPEG compression levels. High variance highlights digital splicing, cloned patches, or pasted text.</p>
+        <p class="card-desc">ELA re-compresses the image and compares 8×8 compression blocks. Localized bright spikes highlight splices, cloned patches, or pasted objects.</p>
 
         <div class="control-grid">
           <div class="control-field">
@@ -141,7 +158,7 @@
         </div>
 
         <div class="card-actions">
-          <button id="btnRunEla" class="btn-primary">Apply ELA Filter</button>
+          <button type="button" id="btnRunEla" class="btn-primary btn-full">Apply ELA Filter</button>
         </div>
       </div>
     </section>
@@ -150,14 +167,15 @@
     <section class="tab-pane" id="pane-ai">
       <div class="card">
         <div class="card-header">
-          <div class="card-title">AI & Deepfake Forensic Detector</div>
-          <span class="pro-lock-badge" id="aiProLock">PRO</span>
+          <div class="card-title">AI &amp; Deepfake Forensic Detector</div>
+          <!-- PAYMENT OPTION TEMPORARILY DISABLED: <span class="pro-lock-badge" id="aiProLock">PRO</span> -->
+          <div class="card-badge">Free Included</div>
         </div>
-        <p class="card-desc">Deep scan for AI generator signatures (Midjourney, DALL-E, Stable Diffusion, Firefly, Flux, GANs), frequency domain anomalies, and diffusion noise patterns.</p>
+        <p class="card-desc">Deterministic pixel and metadata scan checking diffusion smoothness, periodic checkerboard upsampling, color channel misalignment, sensor noise consistency, and C2PA/XMP/PNG AI tags.</p>
 
         <div class="ai-meter-box">
           <div class="ai-meter-header">
-            <span>AI Probability Confidence</span>
+            <span>AI / Synthetic Probability</span>
             <span id="aiProbText" class="ai-prob-val">0%</span>
           </div>
           <div class="progress-track">
@@ -172,20 +190,20 @@
           </div>
           <div class="indicator-chip">
             <span class="ind-dot" id="dotFrequency"></span>
-            <span>Spectral Anomalies</span>
+            <span>Spectral Periodicity</span>
           </div>
           <div class="indicator-chip">
             <span class="ind-dot" id="dotSymmetry"></span>
-            <span>Pupil / Edge Artifacts</span>
+            <span>Chroma Edge Alignment</span>
           </div>
           <div class="indicator-chip">
             <span class="ind-dot" id="dotNoise"></span>
-            <span>Unnatural Uniform Noise</span>
+            <span>Sensor Noise Uniformity</span>
           </div>
         </div>
 
         <div class="card-actions">
-          <button id="btnRunAiScan" class="btn-primary">Run Deep AI Scan</button>
+          <button type="button" id="btnRunAiScan" class="btn-primary btn-full">Run Deep AI Scan</button>
         </div>
       </div>
     </section>
@@ -194,10 +212,10 @@
     <section class="tab-pane" id="pane-exif">
       <div class="card">
         <div class="card-header">
-          <div class="card-title">Camera & Hardware EXIF Tags</div>
+          <div class="card-title">Camera, PNG &amp; XMP Metadata</div>
         </div>
         <div class="exif-table-wrapper" id="exifTableContainer">
-          <div class="empty-state">No EXIF data extracted yet.</div>
+          <div class="empty-state">No metadata extracted yet.</div>
         </div>
       </div>
 
@@ -216,18 +234,19 @@
     <section class="tab-pane" id="pane-channels">
       <div class="card">
         <div class="card-header">
-          <div class="card-title">Color Channels & Light Gradients</div>
+          <div class="card-title">Color Channels &amp; Light Gradients</div>
         </div>
-        <p class="card-desc">Inspect individual RGB channels and solarised luminance to detect composite shadows or spliced lighting.</p>
-        
+        <p class="card-desc">Inspect RGB channels, Sobel edge boundaries, and Laplacian noise residuals to spot spliced objects or lighting mismatches.</p>
+
         <div class="channel-buttons">
-          <button class="btn-filter active" data-filter="normal">Normal</button>
-          <button class="btn-filter" data-filter="red">Red Channel</button>
-          <button class="btn-filter" data-filter="green">Green Channel</button>
-          <button class="btn-filter" data-filter="blue">Blue Channel</button>
-          <button class="btn-filter" data-filter="luminance">Luminance Gradient</button>
-          <button class="btn-filter" data-filter="solarise">Solarise (Inversion)</button>
-          <button class="btn-filter" data-filter="edges">Edge High-Pass</button>
+          <button type="button" class="btn-filter active" data-filter="normal">Normal</button>
+          <button type="button" class="btn-filter" data-filter="red">Red Channel</button>
+          <button type="button" class="btn-filter" data-filter="green">Green Channel</button>
+          <button type="button" class="btn-filter" data-filter="blue">Blue Channel</button>
+          <button type="button" class="btn-filter" data-filter="luminance">Luminance Gradient</button>
+          <button type="button" class="btn-filter" data-filter="solarise">Solarise (Inversion)</button>
+          <button type="button" class="btn-filter" data-filter="edges">Sobel Edge Pass</button>
+          <button type="button" class="btn-filter" data-filter="noise">Noise Residual</button>
         </div>
       </div>
     </section>
@@ -237,16 +256,17 @@
       <div class="card">
         <div class="card-header">
           <div class="card-title">Export Forensic Audit Dossier</div>
-          <span class="pro-lock-badge">PRO</span>
+          <!-- PAYMENT OPTION TEMPORARILY DISABLED: <span class="pro-lock-badge">PRO</span> -->
+          <div class="card-badge">Free Export</div>
         </div>
-        <p class="card-desc">Generate an official cryptographic forensic dossier containing all ELA heatmaps, EXIF tables, and AI certainty reports with SHA-256 verification seal.</p>
+        <p class="card-desc">Download a self-contained HTML forensic dossier containing your active visualization snapshot, metadata tables, AI breakdown, and SHA-256 seal.</p>
 
         <div class="report-options">
           <label class="checkbox-row">
-            <input type="checkbox" id="chkIncludeEla" checked> Include ELA Heatmap
+            <input type="checkbox" id="chkIncludeEla" checked> Include Active Analysis Snapshot
           </label>
           <label class="checkbox-row">
-            <input type="checkbox" id="chkIncludeExif" checked> Include Full EXIF Dump
+            <input type="checkbox" id="chkIncludeExif" checked> Include Full EXIF &amp; Metadata Dump
           </label>
           <label class="checkbox-row">
             <input type="checkbox" id="chkIncludeAi" checked> Include AI Spectral Analysis
@@ -257,22 +277,30 @@
         </div>
 
         <div class="card-actions">
-          <button id="btnExportReport" class="btn-primary">Download Audit Dossier (HTML/PDF)</button>
+          <button type="button" id="btnExportReport" class="btn-primary btn-full">Download Audit Dossier (HTML / Print PDF)</button>
         </div>
       </div>
     </section>
   </main>
 
-  <!-- Footer Pro Activation Bar -->
+  <!-- Footer -->
   <footer class="app-footer">
     <div class="footer-status">
+      <span class="footer-credit">BridgeTech IT Services • 100% Free</span>
+      <a href="https://www.itservicesfreetown.com/privacy" target="_blank" rel="noopener noreferrer" class="footer-link">Privacy Policy ↗</a>
+    </div>
+    <a href="https://www.itservicesfreetown.com/digital-tools" target="_blank" rel="noopener noreferrer" class="footer-link">Web Tools ↗</a>
+
+    <!-- PAYMENT OPTION TEMPORARILY DISABLED — COMMENTED OUT UNTIL MONETIZATION
+    <div class="footer-status">
       <span class="footer-credit">BridgeTech IT Services</span>
-      <a href="https://www.itservicesfreetown.com/forensics-pro/pricing" target="_blank" class="footer-link">Pricing & Plans ↗</a>
+      <a href="https://www.itservicesfreetown.com/forensics-pro/pricing" target="_blank" class="footer-link">Pricing &amp; Plans ↗</a>
     </div>
     <button id="btnEnterLicense" class="btn-license-link">Have a Pro Key?</button>
+    -->
   </footer>
 
-  <!-- License Key Modal -->
+  <!-- PAYMENT OPTION TEMPORARILY DISABLED — COMMENTED OUT UNTIL MONETIZATION
   <div class="modal-backdrop hidden" id="licenseModal">
     <div class="modal-box">
       <div class="modal-header">
@@ -296,9 +324,9 @@
           <div class="price-title">ForensicLens Pro Plans</div>
           <div class="price-val">$4.99 <span class="price-sub">/ month or $39 Lifetime</span></div>
           <ul class="price-features">
-            <li>✓ Unlimited AI & Deepfake Scans</li>
+            <li>✓ Unlimited AI &amp; Deepfake Scans</li>
             <li>✓ High-Resolution ELA Magnification</li>
-            <li>✓ GPS Geolocation & StreetView Map</li>
+            <li>✓ GPS Geolocation &amp; StreetView Map</li>
             <li>✓ Court/Journalism Admissible PDF Dossier</li>
           </ul>
           <a href="https://www.itservicesfreetown.com/forensics-pro/pricing" target="_blank" class="btn-pro btn-full text-center">Get Pro License Key ↗</a>
@@ -306,6 +334,7 @@
       </div>
     </div>
   </div>
+  -->
 
   <script src="sidepanel.js"></script>
 </body>
