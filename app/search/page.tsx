@@ -6,6 +6,7 @@ import { useSearchParams } from 'next/navigation'
 import { ArrowRight, Briefcase, CalendarDays, Package, Search, Wrench } from 'lucide-react'
 import { seoServices } from '@/data/seo-services'
 import { TRADE_CATEGORIES, getCategoryDetails } from '@/lib/on-demand-categories'
+import { FRP_MOBILE_SEO_KEYWORDS } from '@/lib/seo-keywords'
 
 type SearchItem = {
   title: string
@@ -104,9 +105,9 @@ const siteItems: SearchItem[] = [
   },
 
   // ── General Site Pages ──
-  { title: 'Book a Repair Appointment', description: 'Schedule phone, laptop, computer, network, and device repair service.', href: '/book-appointment', type: 'Page', keywords: 'booking appointment technician repair service' },
+  { title: 'Book a Repair Appointment', description: 'Schedule phone, laptop, computer, network, FRP unlock, and device repair service.', href: '/book-appointment', type: 'Page', keywords: `booking appointment technician repair service ${FRP_MOBILE_SEO_KEYWORDS.join(' ')}` },
   { title: 'Marketplace', description: 'Shop computers, phones, accessories, tools, and recommended repair products.', href: '/marketplace', type: 'Page', keywords: 'shop buy accessories devices products' },
-  { title: 'Repair Cost Checker', description: 'Estimate a repair price before booking an inspection.', href: '/repair-cost-checker-freetown', type: 'Tool', keywords: 'price cost estimate quote screen battery laptop' },
+  { title: 'Repair Cost Checker', description: 'Estimate a repair or unlocking price before booking an inspection.', href: '/repair-cost-checker-freetown', type: 'Tool', keywords: `price cost estimate quote screen battery laptop ${FRP_MOBILE_SEO_KEYWORDS.join(' ')}` },
   { title: 'Troubleshoot Your Device', description: 'Find common fixes for phones, computers, laptops, charging, and performance issues.', href: '/troubleshoot', type: 'Tool', keywords: 'diagnose fix help problems' },
   { title: 'Repair Guides', description: 'Practical device care, data safety, charging, water damage, and repair decision guides.', href: '/repair-guides', type: 'Guide', keywords: 'phone laptop charging water battery backup guide' },
   { title: 'Remote Support', description: 'Request secure remote technical assistance and get set up with AnyDesk.', href: '/remote-support', type: 'Service', keywords: 'remote support anydesk computer help online' },

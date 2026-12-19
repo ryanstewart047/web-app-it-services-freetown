@@ -19,6 +19,7 @@ import WhatsAppGroupCard from '../src/components/WhatsAppGroupCard'
 import HostingerSlideUp from '../src/components/HostingerSlideUp'
 import { CartProvider } from '@/contexts/CartContext'
 import { getAdSenseHeadGuardScript } from '@/lib/adsense-policy'
+import { FRP_MOBILE_SEO_KEYWORDS } from '@/lib/seo-keywords'
 import {
   BRAND_APPLE_TOUCH_ICON_SRC,
   BRAND_FAVICON_ICO_SRC,
@@ -77,13 +78,12 @@ export const metadata: Metadata = {
     'iCloud unlock',
     'iCloud bypass',
     
-    // FRP services
-    'FRP',
+    // FRP & mobile unlocking services
     'FRP removal',
     'Google account FRP',
     'remove FRP',
-    'FRP bypass',
     'Google lock removal',
+    ...FRP_MOBILE_SEO_KEYWORDS,
     
     // General services
     'data recovery Sierra Leone',

@@ -1,4 +1,5 @@
 import { Metadata } from 'next'
+import { FRP_MOBILE_SEO_KEYWORDS } from '@/lib/seo-keywords'
 
 export const metadata: Metadata = {
   title: 'Book Appointment - Schedule Your Device Repair',
@@ -10,6 +11,7 @@ export const metadata: Metadata = {
     'mobile repair appointment',
     'same day repair Freetown',
     'iPhone repair booking Sierra Leone',
+    ...FRP_MOBILE_SEO_KEYWORDS,
   ],
   openGraph: {
     title: 'Book Appointment - BridgeTech IT Services',

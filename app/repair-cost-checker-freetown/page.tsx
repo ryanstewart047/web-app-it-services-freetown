@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import RepairCostCheckerClient from './RepairCostCheckerClient'
+import { FRP_MOBILE_SEO_KEYWORDS } from '@/lib/seo-keywords'
 
 const title = 'Repair Cost Checker in Freetown | BridgeTech IT Services'
 const description =
@@ -14,7 +15,8 @@ export const metadata: Metadata = {
     'laptop repair cost Sierra Leone',
     'iPhone screen replacement Freetown',
     'Samsung charging port repair Freetown',
-    'BridgeTech IT Services repair estimate'
+    'BridgeTech IT Services repair estimate',
+    ...FRP_MOBILE_SEO_KEYWORDS,
   ],
   alternates: {
     canonical: 'https://www.itservicesfreetown.com/repair-cost-checker-freetown'
