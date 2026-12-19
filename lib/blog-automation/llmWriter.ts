@@ -205,10 +205,10 @@ async function callGemini(systemPrompt: string, userPrompt: string): Promise<any
   const models = await getActiveGeminiModels(apiKey);
   const errors: string[] = [];
 
-  for (const model of models.slice(0, 4)) {
+  for (const model of models.slice(0, 2)) {
     try {
       const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 25000);
+      const timeoutId = setTimeout(() => controller.abort(), 12000);
 
       const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
       const response = await fetch(url, {
@@ -270,10 +270,10 @@ async function callGroq(systemPrompt: string, userPrompt: string): Promise<any> 
   const models = await getActiveGroqModels(apiKey);
   const errors: string[] = [];
 
-  for (const model of models.slice(0, 4)) {
+  for (const model of models.slice(0, 2)) {
     try {
       const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 25000);
+      const timeoutId = setTimeout(() => controller.abort(), 12000);
 
       const isJsonModeSupported = model.includes('llama');
 
@@ -334,7 +334,7 @@ async function callOpenAI(systemPrompt: string, userPrompt: string): Promise<any
   if (!apiKey) throw new Error('OPENAI_API_KEY is not configured');
 
   const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), 25000);
+  const timeoutId = setTimeout(() => controller.abort(), 12000);
 
   const response = await fetch('https://api.openai.com/v1/chat/completions', {
     method: 'POST',
@@ -457,15 +457,19 @@ Remember:
   // Execute generation with automatic fallback between Gemini and Groq
   const result = await generateWithFallback(SYSTEM_PROMPT, userPrompt);
 
-  const metaTitle = sanitizeProhibitedWords(result.metaTitle || article.title).slice(0, 60);
+  const metaTitle = sanitizeProhibitedWords(result.metaTitle || article.title).slice(0, 110);
   const metaDescription = sanitizeProhibitedWords(
     result.metaDescription || result.tldr || article.title
-  ).slice(0, 150);
-  const h1Title = sanitizeProhibitedWords(result.h1Title || article.title);
-  const tldr = sanitizeProhibitedWords(result.tldr || '');
-  const bodyContent = sanitizeProhibitedWords(result.bodyContent || '');
-  const bottomLine = sanitizeProhibitedWords(result.bottomLine || '');
-  const editorNotes = sanitizeProhibitedWords(result.editorNotes || '');
+  ).slice(0, 240);
+  const h1Title = sanitizeProhibitedWords(result.h1Title || article.title).slice(0, 240);
+  const tldrRaw = Array.isArray(result.tldr) ? result.tldr.join('\n• ') : String(result.tldr || '');
+  const tldr = sanitizeProhibitedWords(tldrRaw);
+  const bodyContent = sanitizeProhibitedWords(String(result.bodyContent || ''));
+  const bottomLine = sanitizeProhibitedWords(String(result.bottomLine || ''));
+  const editorNotesRaw = Array.isArray(result.editorNotes)
+    ? result.editorNotes.join(' ')
+    : String(result.editorNotes || '');
+  const editorNotes = sanitizeProhibitedWords(editorNotesRaw);
 
   // Build the complete combined content ready for the blog editor
   const combinedContent = `

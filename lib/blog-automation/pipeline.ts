@@ -23,8 +23,11 @@ function createSlug(title: string): string {
  */
 export async function runBlogAutomationPipeline(options: {
   maxArticles?: number;
+  timeBudgetMs?: number;
 } = {}): Promise<PipelineResult> {
-  const maxArticles = options.maxArticles ?? 2;
+  const startedAt = Date.now();
+  const maxArticles = Math.max(1, Math.min(3, options.maxArticles ?? 2));
+  const timeBudgetMs = Math.max(10000, Math.min(50000, options.timeBudgetMs ?? 38000));
   const errors: string[] = [];
   const createdDrafts: Array<{
     id: string;
@@ -36,7 +39,22 @@ export async function runBlogAutomationPipeline(options: {
   console.log('[Blog Pipeline] Starting automated tech news scan...');
 
   // Step 1: Discover new unprocessed items
-  const feedItems = await getUnprocessedFeedItems(5);
+  let feedItems = [] as Awaited<ReturnType<typeof getUnprocessedFeedItems>>;
+  try {
+    feedItems = await getUnprocessedFeedItems(4);
+  } catch (err: any) {
+    console.error('[Blog Pipeline] Feed/DB discovery failed:', err?.message || err);
+    return {
+      success: false,
+      feedItemsFound: 0,
+      newArticlesScraped: 0,
+      draftsCreated: 0,
+      drafts: [],
+      skipped: 0,
+      error: `Feed scan failed: ${err?.message || 'Database or RSS error'}`,
+      errors: [err?.message || 'Feed scan failed'],
+    };
+  }
   console.log(`[Blog Pipeline] Found ${feedItems.length} unprocessed RSS items.`);
 
   if (feedItems.length === 0) {
@@ -57,6 +75,12 @@ export async function runBlogAutomationPipeline(options: {
   for (const item of feedItems) {
     if (createdDrafts.length >= maxArticles) {
       console.log(`[Blog Pipeline] Reached target limit of ${maxArticles} drafts.`);
+      break;
+    }
+
+    const elapsedMs = Date.now() - startedAt;
+    if (elapsedMs > timeBudgetMs) {
+      console.log(`[Blog Pipeline] Stopping loop cleanly at ${elapsedMs}ms to stay inside serverless budget.`);
       break;
     }
 
@@ -81,7 +105,7 @@ export async function runBlogAutomationPipeline(options: {
       );
 
       const draftContent = await generateBlogDraft(article);
-      const slug = createSlug(draftContent.h1Title);
+      const slug = createSlug(draftContent.h1Title).slice(0, 240);
 
       // Step 4: Transactional DB Injection with status = 'draft' and isPublished = false
       const savedDraft = await prisma.$transaction(async (tx) => {
@@ -91,25 +115,25 @@ export async function runBlogAutomationPipeline(options: {
           update: {},
           create: {
             guidHash: item.guidHash,
-            feedSource: item.source,
+            feedSource: item.source.slice(0, 100),
             sourceUrl: item.link,
-            title: item.title,
+            title: item.title.slice(0, 250),
           },
         });
 
         // Save draft with explicit draft safety locks
         return tx.automatedBlogDraft.create({
           data: {
-            title: draftContent.metaTitle,
-            h1Title: draftContent.h1Title,
+            title: draftContent.metaTitle.slice(0, 240),
+            h1Title: draftContent.h1Title.slice(0, 240),
             slug,
-            metaTitle: draftContent.metaTitle,
-            metaDescription: draftContent.metaDescription,
+            metaTitle: draftContent.metaTitle.slice(0, 110),
+            metaDescription: draftContent.metaDescription.slice(0, 240),
             tldr: draftContent.tldr,
             content: draftContent.combinedContent,
             editorNotes: draftContent.editorNotes,
             sourceUrl: item.link,
-            sourceFeed: item.source,
+            sourceFeed: item.source.slice(0, 100),
             status: 'draft', // Critical safety flag
             isPublished: false, // Critical safety flag
           },

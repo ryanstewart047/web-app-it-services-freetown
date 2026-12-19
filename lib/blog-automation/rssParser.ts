@@ -111,35 +111,45 @@ export function parseRssXml(xml: string, sourceName: string): FeedItem[] {
 }
 
 /**
- * Fetches RSS feeds and filters out previously processed items
+ * Fetches RSS feeds in parallel (4.5s timeout each) and filters out previously processed items
  */
 export async function getUnprocessedFeedItems(limitPerFeed: number = 5): Promise<FeedItem[]> {
-  const allCandidates: FeedItem[] = [];
-
-  for (const feed of DEFAULT_TECH_FEEDS) {
-    try {
+  const feedResults = await Promise.allSettled(
+    DEFAULT_TECH_FEEDS.map(async (feed) => {
       const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 15000);
-
-      const response = await fetch(feed.url, {
-        headers: {
-          'User-Agent': 'Mozilla/5.0 (compatible; BridgeTechFeedBot/1.0; +https://www.itservicesfreetown.com)',
-          Accept: 'application/rss+xml, application/xml, text/xml, */*',
-        },
-        signal: controller.signal,
-      });
-      clearTimeout(timeoutId);
-
-      if (!response.ok) {
-        console.warn(`[RSS Parser] Feed ${feed.name} returned HTTP ${response.status}`);
-        continue;
+      const timeoutId = setTimeout(() => controller.abort(), 4500);
+      try {
+        const response = await fetch(feed.url, {
+          headers: {
+            'User-Agent': 'Mozilla/5.0 (compatible; BridgeTechFeedBot/1.0; +https://www.itservicesfreetown.com)',
+            Accept: 'application/rss+xml, application/xml, text/xml, */*',
+          },
+          signal: controller.signal,
+        });
+        if (!response.ok) {
+          console.warn(`[RSS Parser] Feed ${feed.name} returned HTTP ${response.status}`);
+          return [] as FeedItem[];
+        }
+        const xml = await response.text();
+        return parseRssXml(xml, feed.name).slice(0, limitPerFeed);
+      } catch (err: any) {
+        console.warn(`[RSS Parser] Failed fetching ${feed.name}:`, err.message);
+        return [] as FeedItem[];
+      } finally {
+        clearTimeout(timeoutId);
       }
+    })
+  );
 
-      const xml = await response.text();
-      const items = parseRssXml(xml, feed.name);
-      allCandidates.push(...items.slice(0, limitPerFeed));
-    } catch (err: any) {
-      console.warn(`[RSS Parser] Failed fetching ${feed.name}:`, err.message);
+  // Interleave round-robin across feeds so no single feed dominates the batch
+  const perFeedLists = feedResults
+    .filter((r): r is PromiseFulfilledResult<FeedItem[]> => r.status === 'fulfilled')
+    .map((r) => r.value);
+
+  const allCandidates: FeedItem[] = [];
+  for (let idx = 0; idx < limitPerFeed; idx++) {
+    for (const list of perFeedLists) {
+      if (list[idx]) allCandidates.push(list[idx]);
     }
   }
 
@@ -164,9 +174,7 @@ export async function getUnprocessedFeedItems(limitPerFeed: number = 5): Promise
   });
   const existingUrlSet = new Set(existingDrafts.map((d) => d.sourceUrl));
 
-  const unprocessed = allCandidates.filter(
+  return allCandidates.filter(
     (item) => !existingHashSet.has(item.guidHash) && !existingUrlSet.has(item.link)
   );
-
-  return unprocessed;
 }

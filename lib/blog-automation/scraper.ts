@@ -65,8 +65,8 @@ function cleanHtmlContent(html: string): string {
 }
 
 /**
- * Scrapes an article URL with 75s timeout and browser headers,
- * falling back to RSS body if the live website blocks or paywalls the request.
+ * Scrapes an article URL with a fast 6.5s timeout so blocked or slow sites
+ * fall back immediately to RSS content instead of exhausting Vercel's function limit.
  */
 export async function scrapeArticleContent(
   url: string,
@@ -75,8 +75,7 @@ export async function scrapeArticleContent(
   fallbackContent?: string
 ): Promise<ScrapedArticle | null> {
   const controller = new AbortController();
-  // 75-second timeout (satisfies the 60-90s requirement to avoid 408s)
-  const timeoutMs = 75000;
+  const timeoutMs = 6500;
   const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
 
   let cleanText = '';

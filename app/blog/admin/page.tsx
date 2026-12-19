@@ -745,9 +745,10 @@ export default function BlogAdminPage() {
   const loadAutomatedDrafts = async () => {
     setLoadingAutomatedDrafts(true)
     try {
-      const res = await fetch('/api/admin/blog/drafts')
-      if (res.ok) {
-        const data = await res.json()
+      const res = await fetch('/api/admin/blog/drafts', { credentials: 'same-origin' })
+      const rawText = await res.text()
+      const data = rawText && !rawText.trim().startsWith('<') ? JSON.parse(rawText) : null
+      if (res.ok && data) {
         setAutomatedDrafts(data.drafts || [])
       }
     } catch (err) {
@@ -792,10 +793,37 @@ export default function BlogAdminPage() {
     try {
       const res = await fetch('/api/cron/auto-draft-blog', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ maxArticles: 2 }),
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({ maxArticles: 2, timeBudgetMs: 24000 }),
       })
-      const data = await res.json()
+
+      const rawText = await res.text()
+      const trimmed = rawText.trim()
+      let data: any = null
+      if (trimmed && !trimmed.startsWith('<')) {
+        try {
+          data = JSON.parse(trimmed)
+        } catch {
+          data = null
+        }
+      }
+
+      if (!data) {
+        if (res.status === 401) {
+          throw new Error('Admin session expired. Please refresh and sign in again.')
+        }
+        throw new Error(
+          res.status === 504 || res.status === 502 || trimmed.startsWith('<')
+            ? `News worker timed out or received an HTML error page (HTTP ${res.status}). Please click Run News Worker Now again.`
+            : `Invalid server response (HTTP ${res.status})`
+        )
+      }
+
+      if (!res.ok) {
+        throw new Error(data.error || `Worker failed with HTTP ${res.status}`)
+      }
+
       if (data.success && data.draftsCreated > 0) {
         toast.success(`Success! Created ${data.draftsCreated} new draft(s).`, { id: toastId })
         loadAutomatedDrafts()
@@ -808,7 +836,7 @@ export default function BlogAdminPage() {
         toast.error(`Automation notice: ${errorMsg}`, { id: toastId, duration: 6000 })
       }
     } catch (err: any) {
-      toast.error(`Error: ${err.message}`, { id: toastId })
+      toast.error(`Error: ${err?.message || 'News worker failed'}`, { id: toastId, duration: 6000 })
     } finally {
       setRunningAutomation(false)
     }
