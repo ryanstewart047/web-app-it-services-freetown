@@ -105,7 +105,8 @@ const siteItems: SearchItem[] = [
   },
 
   // ── General Site Pages ──
-  { title: 'Book a Repair Appointment', description: 'Schedule phone, laptop, computer, network, FRP unlock, and device repair service.', href: '/book-appointment', type: 'Page', keywords: `booking appointment technician repair service ${FRP_MOBILE_SEO_KEYWORDS.join(' ')}` },
+  { title: 'Book a Repair Appointment', description: 'Schedule phone, laptop, computer, network, verified unlock, and device repair service.', href: '/book-appointment', type: 'Page', keywords: `booking appointment technician repair service ${FRP_MOBILE_SEO_KEYWORDS.join(' ')}` },
+  { title: 'Android FRP & Account Recovery Guide', description: 'Safe owner-verified steps for Google Factory Reset Protection and authorized phone diagnostics.', href: '/android-frp-recovery', type: 'Guide', keywords: `android frp google account recovery factory reset protection unlock ${FRP_MOBILE_SEO_KEYWORDS.join(' ')}` },
   { title: 'Marketplace', description: 'Shop computers, phones, accessories, tools, and recommended repair products.', href: '/marketplace', type: 'Page', keywords: 'shop buy accessories devices products' },
   { title: 'Repair Cost Checker', description: 'Estimate a repair or unlocking price before booking an inspection.', href: '/repair-cost-checker-freetown', type: 'Tool', keywords: `price cost estimate quote screen battery laptop ${FRP_MOBILE_SEO_KEYWORDS.join(' ')}` },
   { title: 'Troubleshoot Your Device', description: 'Find common fixes for phones, computers, laptops, charging, and performance issues.', href: '/troubleshoot', type: 'Tool', keywords: 'diagnose fix help problems' },

@@ -66,23 +66,17 @@ export const metadata: Metadata = {
     'iPhone repair Freetown',
     'screen replacement Freetown',
     
-    // Unlocking services
-    'unlocking',
-    'mobile unlock',
+    // Unlocking & carrier services
+    'carrier unlocking',
+    'mobile network unlock',
     'network unlocking',
     'phone unlocking Freetown',
     
-    // iCloud services
-    'iCloud removal',
-    'remove iCloud',
-    'iCloud unlock',
-    'iCloud bypass',
-    
-    // FRP & mobile unlocking services
-    'FRP removal',
-    'Google account FRP',
-    'remove FRP',
-    'Google lock removal',
+    // Owner-verified account recovery services
+    'Apple ID account recovery support',
+    'Android Factory Reset Protection help',
+    'Google account recovery support',
+    'verified device ownership unlock',
     ...FRP_MOBILE_SEO_KEYWORDS,
     
     // General services
@@ -315,8 +309,8 @@ export default function RootLayout({
                     '@type': 'Offer',
                     itemOffered: {
                       '@type': 'Service',
-                      name: 'iCloud Removal & FRP Unlock',
-                      description: 'Factory network unlocking, Google FRP bypass, and verified device account unlock services in Freetown.',
+                      name: 'Carrier Network Unlock & Owner Account Recovery',
+                      description: 'Authorized carrier network unlocking, Google Factory Reset Protection (FRP) owner recovery, and proof-of-ownership device diagnostics in Freetown.',
                     },
                   },
                   {

@@ -85,6 +85,20 @@ const guides = [
     ],
   },
   {
+    title: 'Android Factory Reset Protection (FRP): Safe Owner Recovery Guide',
+    slug: 'android-frp-recovery-guide',
+    href: '/android-frp-recovery',
+    summary:
+      'Locked out after a phone reset? Follow safe Google Account recovery steps, avoid unsafe APK/PC downloads, and learn proof-of-ownership options.',
+    readTime: '6 min read',
+    sections: [
+      'Understand how Google FRP security works',
+      'Use official PIN & accounts.google.com recovery',
+      'Avoid spyware & bricked boards from unverified tools',
+      'What proof of ownership to bring for workshop help',
+    ],
+  },
+  {
     title: 'Data Backup Before Repair: Customer Checklist',
     slug: 'backup-before-repair-checklist',
     summary:
@@ -170,11 +184,11 @@ export default function RepairGuidesPage() {
               </ul>
               <div className="flex items-center justify-between">
                 <Link
-                  href="/book-appointment"
+                  href={(guide as { href?: string }).href || '/book-appointment'}
                   className="inline-flex items-center gap-2 text-sm font-semibold text-white px-4 py-2 rounded-lg"
                   style={{ background: 'linear-gradient(135deg, #ef4444 0%, #040e40 100%)' }}
                 >
-                  Book Inspection
+                  {(guide as { href?: string }).href ? 'Read Full Guide' : 'Book Inspection'}
                   <i className="fas fa-arrow-right"></i>
                 </Link>
                 <Link href="/contact" className="text-sm font-semibold text-[#040e40] hover:underline">
