@@ -8,6 +8,7 @@ import LoadingOverlay from '@/components/LoadingOverlay'
 import { ThumbsUp, ThumbsDown, MessageCircle, Calendar, User, Send, Share2 } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { fetchBlogPosts, fetchPostComments, addComment, addReaction } from '@/lib/github-blog-storage'
+import { buildBlogShareMessage, buildShareablePostUrl } from './blog-utils'
 import { DisplayAd, InFeedAd } from '@/components/AdSense'
 import PageBanner from '@/components/PageBanner'
 
@@ -367,24 +368,20 @@ At BridgeTech IT Services, we take your privacy seriously. Visit us at #1 Regent
   }
 
   const handleShare = async (post: BlogPost) => {
-    const shareUrl = `${window.location.origin}/blog#post-${post.id}`
+    const shareUrl = buildShareablePostUrl(window.location.origin, post)
     const shareTitle = post.title
-    
-    // Get the first image from media or fallback to post.image
-    const shareImage = post.media?.find(m => m.type === 'image')?.url || post.image
-    
-    // Create a more detailed share text with image info
     const contentPreview = post.content.replace(/<[^>]*>/g, '').substring(0, 150) + '...'
-    const shareText = shareImage 
-      ? `${post.title}\n\n${contentPreview}\n\nRead more at BridgeTech IT Services`
-      : `Check out this article: ${post.title}\n\n${contentPreview}`
-    
+    const fullShareMessage = buildBlogShareMessage(
+      shareUrl,
+      `${post.title}\n\n${contentPreview}`
+    )
+
     // Try native Web Share API first (mobile)
     if (navigator.share) {
       try {
         await navigator.share({
           title: shareTitle,
-          text: shareText,
+          text: fullShareMessage,
           url: shareUrl,
         })
         toast.success('Shared successfully!')
@@ -396,13 +393,13 @@ At BridgeTech IT Services, we take your privacy seriously. Visit us at #1 Regent
         }
       }
     }
-    
+
     // Fallback: Copy to clipboard
     try {
-      await navigator.clipboard.writeText(shareUrl)
+      await navigator.clipboard.writeText(fullShareMessage)
       setCopiedPostId(post.id)
-      toast.success('Link copied to clipboard!')
-      
+      toast.success('Link & BridgeTech links copied to clipboard!')
+
       // Reset copied state after 2 seconds
       setTimeout(() => {
         setCopiedPostId(null)

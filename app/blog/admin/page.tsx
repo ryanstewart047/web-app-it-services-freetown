@@ -10,7 +10,7 @@ import toast from 'react-hot-toast'
 import { createBlogPost, fetchBlogPosts, deleteBlogPost, updateBlogPost } from '@/lib/github-blog-storage'
 import dynamic from 'next/dynamic'
 import { useAdminSession } from '../../../src/hooks/useAdminSession'
-import { cleanPromptSubject, decodeHtmlEntities, getVideoEmbed, stripHtml } from '../blog-utils'
+import { buildBlogShareMessage, cleanPromptSubject, decodeHtmlEntities, getVideoEmbed, stripHtml } from '../blog-utils'
 
 const BLOG_FONT_SIZE_OPTIONS: Array<string | false> = [
   '12px',
@@ -3168,52 +3168,80 @@ Tips:
               </button>
             </div>
 
-            {editingPostId && (
-              <div className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50/80 p-4 text-xs sm:text-sm">
-                <p className="font-bold text-emerald-950">
-                  Updated OG Share Link (bypasses old WhatsApp / Facebook link preview cache):
-                </p>
-                <div className="mt-2 flex flex-col sm:flex-row gap-2">
-                  <input
-                    type="text"
-                    readOnly
-                    value={
-                      lastSavedShareUrl ||
-                      `https://www.itservicesfreetown.com/blog/${editingPostId}`
-                    }
-                    className="flex-1 rounded-lg border border-emerald-300 bg-white px-3 py-2 text-xs text-slate-800 font-mono"
-                  />
-                  <button
-                    type="button"
-                    onClick={async () => {
-                      const urlToCopy =
-                        lastSavedShareUrl ||
-                        `https://www.itservicesfreetown.com/blog/${editingPostId}?v=${Math.floor(Date.now() / 1000)}`
-                      try {
-                        await navigator.clipboard.writeText(urlToCopy)
-                        toast.success('Fresh share link copied! WhatsApp & Facebook will fetch the new OG image.')
-                      } catch {
-                        toast.error('Failed to copy link')
-                      }
-                    }}
-                    className="rounded-lg bg-emerald-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-emerald-700 transition-colors"
-                  >
-                    Copy Fresh Share Link
-                  </button>
-                  <a
-                    href={`https://developers.facebook.com/tools/debug/?q=${encodeURIComponent(
-                      `https://www.itservicesfreetown.com/blog/${editingPostId}`
-                    )}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center justify-center rounded-lg border border-emerald-300 bg-white px-3.5 py-2 text-xs font-bold text-emerald-800 hover:bg-emerald-100 transition-colors"
-                  >
-                    <ExternalLink className="w-3.5 h-3.5 mr-1.5" />
-                    Refresh Meta Cache
-                  </a>
+            {editingPostId && (() => {
+              const displayShareUrl =
+                lastSavedShareUrl ||
+                `https://www.itservicesfreetown.com/blog/${editingPostId}`
+              const fullSharePreview = buildBlogShareMessage(displayShareUrl, title)
+              const getFreshUrl = () =>
+                lastSavedShareUrl ||
+                `https://www.itservicesfreetown.com/blog/${editingPostId}?v=${Math.floor(Date.now() / 1000)}`
+
+              return (
+                <div className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50/80 p-4 text-xs sm:text-sm space-y-3">
+                  <p className="font-bold text-emerald-950">
+                    Updated OG Share Link (bypasses old WhatsApp / Facebook link preview cache):
+                  </p>
+                  <div className="flex flex-col sm:flex-row gap-2">
+                    <input
+                      type="text"
+                      readOnly
+                      value={displayShareUrl}
+                      className="flex-1 rounded-lg border border-emerald-300 bg-white px-3 py-2 text-xs text-slate-800 font-mono"
+                    />
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        const messageToCopy = buildBlogShareMessage(getFreshUrl(), title)
+                        try {
+                          await navigator.clipboard.writeText(messageToCopy)
+                          toast.success('Fresh share link & BridgeTech links copied! WhatsApp & Facebook will fetch the new OG image.')
+                        } catch {
+                          toast.error('Failed to copy share message')
+                        }
+                      }}
+                      className="rounded-lg bg-emerald-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-emerald-700 transition-colors"
+                    >
+                      Copy Fresh Share Link &amp; Socials
+                    </button>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        try {
+                          await navigator.clipboard.writeText(getFreshUrl())
+                          toast.success('Fresh OG URL copied!')
+                        } catch {
+                          toast.error('Failed to copy link')
+                        }
+                      }}
+                      className="rounded-lg border border-emerald-300 bg-white px-3 py-2 text-xs font-bold text-emerald-800 hover:bg-emerald-100 transition-colors"
+                    >
+                      URL Only
+                    </button>
+                    <a
+                      href={`https://developers.facebook.com/tools/debug/?q=${encodeURIComponent(displayShareUrl)}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center justify-center rounded-lg border border-emerald-300 bg-white px-3.5 py-2 text-xs font-bold text-emerald-800 hover:bg-emerald-100 transition-colors"
+                    >
+                      <ExternalLink className="w-3.5 h-3.5 mr-1.5" />
+                      Refresh Meta Cache
+                    </a>
+                  </div>
+                  <div>
+                    <p className="text-[11px] font-semibold text-emerald-900 mb-1">
+                      Included in copied share link (Facebook, TikTok, Digital Tools &amp; Marketplace):
+                    </p>
+                    <textarea
+                      readOnly
+                      rows={6}
+                      value={fullSharePreview}
+                      className="w-full rounded-lg border border-emerald-200 bg-white p-2.5 text-xs text-slate-700 font-mono leading-relaxed"
+                    />
+                  </div>
                 </div>
-              </div>
-            )}
+              )
+            })()}
           </form>
         ) : (
           /* Preview */

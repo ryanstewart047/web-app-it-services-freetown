@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react'
 import { ThumbsUp, ThumbsDown, MessageCircle, Share2, Send } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { addReaction, addComment, fetchPostComments } from '@/lib/github-blog-storage'
+import { buildBlogShareMessage } from '../blog-utils'
 import styles from '../blog.module.css'
 
 interface Comment {
@@ -115,11 +116,13 @@ export default function ArticleInteractions({
     const shareUrl = `${window.location.origin}/blog/${postId}${
       shareVersion ? `?v=${encodeURIComponent(shareVersion)}` : ''
     }`
+    const fullShareMessage = buildBlogShareMessage(shareUrl, postTitle)
 
     if (navigator.share) {
       try {
         await navigator.share({
           title: postTitle,
+          text: fullShareMessage,
           url: shareUrl,
         })
         toast.success('Shared successfully!')
@@ -130,9 +133,9 @@ export default function ArticleInteractions({
     }
 
     try {
-      await navigator.clipboard.writeText(shareUrl)
+      await navigator.clipboard.writeText(fullShareMessage)
       setCopiedLink(true)
-      toast.success('Article link copied!')
+      toast.success('Article link & BridgeTech links copied!')
       setTimeout(() => setCopiedLink(false), 2000)
     } catch (e) {
       toast.error('Failed to copy link')

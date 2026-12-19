@@ -233,6 +233,24 @@ export function buildShareablePostUrl(
   return version ? `${base}?v=${encodeURIComponent(version)}` : base
 }
 
+export const BLOG_SHARE_LINKS = [
+  { label: 'Facebook page', url: 'https://www.facebook.com/itservicefreetown' },
+  { label: 'TikTok', url: 'https://www.tiktok.com/@itservicesfreetown' },
+  { label: 'Free digital tool', url: 'https://www.itservicesfreetown.com/digital-tools' },
+  { label: 'Shop Used phones and laptops', url: 'https://www.itservicesfreetown.com/marketplace' },
+] as const
+
+/**
+ * Formats the complete share caption so every copied or shared OG post link
+ * includes BridgeTech's social follow links, free digital tools, and marketplace.
+ */
+export function buildBlogShareMessage(shareUrl: string, postTitle?: string): string {
+  const linksBlock = BLOG_SHARE_LINKS.map((item) => `• ${item.label}: ${item.url}`).join('\n')
+  const trimmedTitle = postTitle?.trim()
+  const header = trimmedTitle ? `${trimmedTitle}\n${shareUrl}` : shareUrl
+  return `${header}\n\nFollow & Explore BridgeTech:\n${linksBlock}`
+}
+
 /**
  * Resolves a share-crawler-safe HTTPS image URL for OpenGraph / Twitter / JSON-LD.
  * Uploaded data:image/... URIs, plain http:// URLs, GitHub raw/blob URLs, and URLs
