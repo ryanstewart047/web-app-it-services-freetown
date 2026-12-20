@@ -1455,6 +1455,7 @@ export default function OnDemandServicesPage() {
                     <div className="pt-2 border-t border-slate-100 w-full text-center">
                       <Link
                         href="/admin/on-demand"
+                        rel="nofollow"
                         className="text-[11px] text-slate-400 hover:text-red-600 inline-flex items-center gap-1 font-medium transition-colors"
                       >
                         <Shield className="w-3 h-3" />
