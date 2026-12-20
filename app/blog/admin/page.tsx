@@ -385,6 +385,7 @@ export default function BlogAdminPage() {
   const [loadingSlNews, setLoadingSlNews] = useState(false)
   const [slNewsCategory, setSlNewsCategory] = useState('All Categories')
   const [slNewsSearch, setSlNewsSearch] = useState('')
+  const [slNewsMessage, setSlNewsMessage] = useState('')
   const [showSLNewsFinder, setShowSLNewsFinder] = useState(false)
   const [slNewsLoaded, setSlNewsLoaded] = useState(false)
   const [selectedTopicMeta, setSelectedTopicMeta] = useState<{
@@ -913,6 +914,16 @@ export default function BlogAdminPage() {
           loadPosts().catch(() => {})
         }
 
+        // Remove newly published story from the live news suggestions immediately
+        const publishedTitle = (selectedTopicMeta?.topicTitle || title).trim().toLowerCase()
+        setSlNewsTopics((prev) =>
+          prev.filter((t) => {
+            const tTitle = String(t?.title || '').trim().toLowerCase()
+            const tSuggested = String(t?.suggestedBlogTitle || '').trim().toLowerCase()
+            return tTitle !== publishedTitle && tSuggested !== publishedTitle
+          })
+        )
+
         setPublishProgress(100)
         toast.success(
           editingPostId
@@ -1007,8 +1018,14 @@ export default function BlogAdminPage() {
     }
   }
 
-  const loadSierraLeoneTechNews = async (customQuery?: string, cat?: string, forceRefresh = false) => {
+  const loadSierraLeoneTechNews = async (
+    customQuery?: string,
+    cat?: string,
+    forceRefresh = false,
+    includeCuratedOverride?: boolean
+  ) => {
     setLoadingSlNews(true)
+    setSlNewsMessage('')
     try {
       const params = new URLSearchParams()
       const q = typeof customQuery === 'string' ? customQuery : slNewsSearch
@@ -1017,19 +1034,40 @@ export default function BlogAdminPage() {
       if (q && q.trim()) params.append('q', q.trim())
       if (c && c !== 'All Categories') params.append('category', c)
       if (forceRefresh) params.append('refresh', 'true')
+      if (includeCuratedOverride !== undefined) {
+        params.append('includeCurated', String(includeCuratedOverride))
+      }
 
-      const res = await fetch(`/api/admin/blog/sl-tech-news?${params.toString()}`)
+      const res = await fetch(`/api/admin/blog/sl-tech-news?${params.toString()}`, {
+        cache: 'no-store',
+      })
       if (res.ok) {
         const data = await res.json()
         if (data.success && Array.isArray(data.topics)) {
           setSlNewsTopics(data.topics)
           setSlNewsLoaded(true)
+          const statusMsg =
+            data.message ||
+            (data.topics.length === 0
+              ? 'No new story found.'
+              : `Found ${data.topics.length} new story${data.topics.length === 1 ? '' : 's'}.`)
+          setSlNewsMessage(statusMsg)
+
+          if (forceRefresh || (q && q.trim())) {
+            if (data.topics.length > 0) {
+              toast.success(statusMsg)
+            } else {
+              toast(statusMsg, { icon: 'ℹ️', duration: 4500 })
+            }
+          }
         }
       } else {
-        toast.error('Failed to fetch Sierra Leone tech news')
+        setSlNewsMessage('No new story found (unable to reach news feed).')
+        toast.error('Failed to fetch tech news')
       }
     } catch (err: any) {
       console.warn('[SL Tech News] Fetch failed:', err)
+      setSlNewsMessage('No new story found (connection error).')
       toast.error('Failed to connect to tech news finder')
     } finally {
       setLoadingSlNews(false)
@@ -2215,10 +2253,10 @@ ${htmlContent || content || 'Empty draft'}`
                         onKeyDown={(e) => {
                           if (e.key === 'Enter') {
                             e.preventDefault()
-                            loadSierraLeoneTechNews(e.currentTarget.value, slNewsCategory)
+                            loadSierraLeoneTechNews(e.currentTarget.value, slNewsCategory, true)
                           }
                         }}
-                        placeholder="Search Sierra Leone tech topics (e.g., 'Starlink', 'Unique Group', 'Fiber', 'MoCTI', 'Fintech', 'Assembly')..."
+                        placeholder="Add a topic to search for a new story (e.g., 'Starlink', 'Android FRP', 'Cybersecurity', 'MoCTI')..."
                         className="w-full pl-10 pr-24 py-2 bg-slate-800/90 border border-emerald-500/30 rounded-xl text-sm text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-400 transition-all"
                       />
                       <div className="absolute right-1.5 top-1.5 flex items-center gap-1">
@@ -2227,7 +2265,7 @@ ${htmlContent || content || 'Empty draft'}`
                             type="button"
                             onClick={() => {
                               setSlNewsSearch('')
-                              loadSierraLeoneTechNews('', slNewsCategory)
+                              loadSierraLeoneTechNews('', slNewsCategory, false, true)
                             }}
                             className="text-xs text-slate-400 hover:text-white px-1.5 py-1"
                           >
@@ -2236,7 +2274,7 @@ ${htmlContent || content || 'Empty draft'}`
                         )}
                         <button
                           type="button"
-                          onClick={() => loadSierraLeoneTechNews(slNewsSearch, slNewsCategory)}
+                          onClick={() => loadSierraLeoneTechNews(slNewsSearch, slNewsCategory, true)}
                           className="text-xs bg-emerald-600/80 hover:bg-emerald-500 text-white font-medium px-2.5 py-1 rounded-lg transition-colors"
                         >
                           Search
@@ -2283,19 +2321,26 @@ ${htmlContent || content || 'Empty draft'}`
                       <p className="text-xs text-slate-500 mt-1">Checking live Google News RSS and verified national tech reports</p>
                     </div>
                   ) : slNewsTopics.length === 0 ? (
-                    <div className="py-8 text-center border border-dashed border-emerald-900/50 rounded-xl bg-slate-900/40">
-                      <p className="text-slate-300 text-sm">No topics found matching &quot;{slNewsSearch}&quot;.</p>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setSlNewsSearch('')
-                          setSlNewsCategory('All Categories')
-                          loadSierraLeoneTechNews('', 'All Categories')
-                        }}
-                        className="mt-2 text-xs text-emerald-400 hover:underline font-semibold"
-                      >
-                        Reset filters and show all topics
-                      </button>
+                    <div className="py-8 px-4 text-center border border-dashed border-emerald-900/50 rounded-xl bg-slate-900/40 space-y-2">
+                      <p className="text-white font-bold text-sm">
+                        {slNewsMessage || (slNewsSearch ? `No new story found for "${slNewsSearch}".` : 'No new story found.')}
+                      </p>
+                      <p className="text-slate-400 text-xs">
+                        Already-published stories are automatically excluded from results.
+                      </p>
+                      <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSlNewsSearch('')
+                            setSlNewsCategory('All Categories')
+                            loadSierraLeoneTechNews('', 'All Categories', false, true)
+                          }}
+                          className="text-xs text-emerald-400 hover:underline font-semibold"
+                        >
+                          Browse unpublished curated topics
+                        </button>
+                      </div>
                     </div>
                   ) : (
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4 max-h-[580px] overflow-y-auto pr-1">

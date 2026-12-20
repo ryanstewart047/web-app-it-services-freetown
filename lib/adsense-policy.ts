@@ -1,8 +1,10 @@
 /**
  * Shared Google AdSense placement and invalid-traffic protection rules.
  * Keeps ad exclusion paths and allowed hostnames synchronized across SSR head
- * guards, client SPA route transitions, and manual ad unit components.
+ * guards, client SPA route transitions, DOM cleanup, and manual ad unit components.
  */
+
+export const ADSENSE_CLIENT_ID = 'ca-pub-9989697800650646'
 
 export const ALLOWED_AD_HOSTNAMES = [
   'www.itservicesfreetown.com',
@@ -27,6 +29,7 @@ export const AD_EXCLUDED_EXACT_PATHS = [
 
 export const AD_EXCLUDED_PREFIXES = [
   '/admin',
+  '/admin-panel',
   '/blog/admin',
   '/forum/admin',
   '/forum/auth',
@@ -43,6 +46,7 @@ export const AD_EXCLUDED_PREFIXES = [
   '/checkout',
   '/order-confirmation',
   '/receipt',
+  '/loading-',
   '/test-',
   '/offer-',
 ] as const
@@ -57,15 +61,31 @@ function normalizePath(pathname?: string | null): string {
 }
 
 /**
- * Returns true if ads must never be requested or rendered on this pathname.
+ * Matches all admin panel paths regardless of nesting (e.g. /admin/*, /blog/admin, /*-admin, /admin-panel).
+ */
+export function isAdminPath(pathname?: string | null): boolean {
+  const clean = normalizePath(pathname)
+  return (
+    /^\/admin(?:$|\/|-)/.test(clean) ||
+    /\/admin(?:$|\/)/.test(clean) ||
+    /\/[a-z0-9-]+-admin(?:$|\/)/.test(clean)
+  )
+}
+
+/**
+ * Returns true if ads must never be requested, loaded, or rendered on this pathname.
  */
 export function isAdExcludedPath(pathname?: string | null): boolean {
   const clean = normalizePath(pathname)
+  if (isAdminPath(clean)) return true
   if ((AD_EXCLUDED_EXACT_PATHS as readonly string[]).includes(clean)) {
     return true
   }
   return AD_EXCLUDED_PREFIXES.some(
-    (prefix) => clean === prefix || clean.startsWith(`${prefix}/`) || (prefix.endsWith('-') && clean.startsWith(prefix))
+    (prefix) =>
+      clean === prefix ||
+      clean.startsWith(`${prefix}/`) ||
+      (prefix.endsWith('-') && clean.startsWith(prefix))
   )
 }
 
@@ -104,14 +124,16 @@ export function shouldAllowAds(pathname?: string | null): boolean {
 }
 
 /**
- * Generates an inline <head> script that pauses AdSense requests immediately on
- * excluded paths, non-production hosts, or embedded iframe contexts before async
- * adsbygoogle.js execution begins.
+ * Generates an inline <head> script that:
+ * 1) Blocks AdSense on ALL admin panels, excluded utility paths, preview hosts, and iframes
+ *    WITHOUT ever loading adsbygoogle.js into the page (preventing Auto Ads / Vignettes / Anchors).
+ * 2) Dynamically injects adsbygoogle.js ONLY on eligible public top-level production pages.
  */
 export function getAdSenseHeadGuardScript(): string {
   const hostsJson = JSON.stringify(ALLOWED_AD_HOSTNAMES)
   const exactJson = JSON.stringify(AD_EXCLUDED_EXACT_PATHS)
   const prefixesJson = JSON.stringify(AD_EXCLUDED_PREFIXES)
+  const clientJson = JSON.stringify(ADSENSE_CLIENT_ID)
 
-  return `(function(){try{var h=window.location.hostname.toLowerCase();var p=(window.location.pathname||'/').trim().toLowerCase();if(p.length>1&&p.endsWith('/'))p=p.slice(0,-1);var allowed=${hostsJson};var exact=${exactJson};var prefixes=${prefixesJson};var framed=window.self!==window.top||window.location.search.indexOf('iframe=1')!==-1;var excluded=exact.indexOf(p)!==-1||prefixes.some(function(x){return p===x||p.indexOf(x+'/')===0||(x.slice(-1)==='-'&&p.indexOf(x)===0);});if(allowed.indexOf(h)===-1||framed||excluded){window.adsbygoogle=window.adsbygoogle||[];window.adsbygoogle.pauseAdRequests=1;}}catch(e){window.adsbygoogle=window.adsbygoogle||[];window.adsbygoogle.pauseAdRequests=1;}})();`
+  return `(function(){try{var h=window.location.hostname.toLowerCase();var p=(window.location.pathname||'/').trim().toLowerCase();if(p.length>1&&p.endsWith('/'))p=p.slice(0,-1);var allowed=${hostsJson};var exact=${exactJson};var prefixes=${prefixesJson};var framed=window.self!==window.top||window.location.search.indexOf('iframe=1')!==-1;var admin=/^\\/admin(?:$|\\/|-)|\\/admin(?:$|\\/)|\\/[a-z0-9-]+-admin(?:$|\\/)/.test(p);var excluded=admin||exact.indexOf(p)!==-1||prefixes.some(function(x){return p===x||p.indexOf(x+'/')===0||(x.slice(-1)==='-'&&p.indexOf(x)===0);});if(allowed.indexOf(h)===-1||framed||excluded){document.documentElement.setAttribute('data-ads-blocked','1');window.adsbygoogle=window.adsbygoogle||[];window.adsbygoogle.pauseAdRequests=1;return;}document.documentElement.removeAttribute('data-ads-blocked');var s=document.createElement('script');s.async=true;s.crossOrigin='anonymous';s.src='https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client='+${clientJson};document.head.appendChild(s);}catch(e){document.documentElement.setAttribute('data-ads-blocked','1');window.adsbygoogle=window.adsbygoogle||[];window.adsbygoogle.pauseAdRequests=1;}})();`
 }

@@ -1395,9 +1395,17 @@ h3:not(.animate-on-scroll),
 
 /* Auto-collapse unfilled Google AdSense ads to prevent blank white spaces */
 .adsbygoogle[data-ad-status="unfilled"],
-.adsense-container:has(ins.adsbygoogle[data-ad-status="unfilled"]) {
+.adsense-container:has(ins.adsbygoogle[data-ad-status="unfilled"]),
+html[data-ads-blocked="1"] .adsbygoogle,
+html[data-ads-blocked="1"] .google-auto-placed,
+html[data-ads-blocked="1"] .adsense-container,
+html[data-ads-blocked="1"] iframe[id^="aswift_"],
+html[data-ads-blocked="1"] iframe[id^="google_esf"] {
   display: none !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
   height: 0 !important;
+  max-height: 0 !important;
   padding: 0 !important;
   margin: 0 !important;
 }

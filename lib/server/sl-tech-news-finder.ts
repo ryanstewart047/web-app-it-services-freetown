@@ -6,6 +6,8 @@
  * hardware assembly, cybersecurity, and startup ecosystem updates specifically for Sierra Leone.
  */
 
+import { fetchPublishedBlogPosts } from '@/lib/github-blog-storage';
+
 export interface SierraLeoneTechTopic {
   id: string;
   title: string;
@@ -983,52 +985,259 @@ export async function extractPrimarySourcePhoto(
   return { url: details.images[0].url, caption: details.images[0].caption };
 }
 
+const STOP_WORDS = new Set([
+  'about', 'after', 'also', 'and', 'are', 'been', 'being', 'between', 'bridgetech',
+  'could', 'digital', 'ecosystem', 'for', 'freetown', 'from', 'have', 'here', 'how',
+  'into', 'its', 'leone', 'means', 'more', 'most', 'national', 'news', 'over',
+  'report', 'sierra', 'story', 'tech', 'technology', 'that', 'their', 'them', 'this',
+  'what', 'when', 'where', 'which', 'while', 'will', 'with', 'your',
+]);
+
+function normalizeTitleText(input: string): string {
+  return input
+    .toLowerCase()
+    .replace(/&amp;/g, ' ')
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function significantTokens(input: string): string[] {
+  return normalizeTitleText(input)
+    .split(' ')
+    .filter((w) => w.length >= 4 && !STOP_WORDS.has(w));
+}
+
+function normalizeUrlForComparison(rawUrl?: string): string | null {
+  if (!rawUrl) return null;
+  try {
+    const parsed = new URL(rawUrl);
+    if (!parsed.pathname || parsed.pathname === '/') return null;
+    return `${parsed.hostname.replace(/^www\./, '').toLowerCase()}${parsed.pathname.replace(/\/$/, '').toLowerCase()}`;
+  } catch {
+    return null;
+  }
+}
+
+export interface PublishedPostRef {
+  title: string;
+  content?: string;
+}
+
 /**
- * Fetch live Sierra Leone tech news from Google News RSS,
+ * Filters out any news topic whose story/URL/headline has already been published on the blog.
+ */
+export function filterUnpublishedTopics(
+  topics: SierraLeoneTechTopic[],
+  publishedPosts: PublishedPostRef[]
+): { unpublished: SierraLeoneTechTopic[]; removedCount: number } {
+  if (!publishedPosts.length) {
+    return { unpublished: topics, removedCount: 0 };
+  }
+
+  const publishedEntries = publishedPosts.map((post) => {
+    const normTitle = normalizeTitleText(post.title || '');
+    const tokens = new Set(significantTokens(post.title || ''));
+    const urlsInContent = new Set<string>();
+    const rawContent = post.content || '';
+    const matches = rawContent.match(/https?:\/\/[^\s"'<>)]+/gi) || [];
+    for (const u of matches) {
+      const normalized = normalizeUrlForComparison(u);
+      if (normalized) urlsInContent.add(normalized);
+    }
+    return { normTitle, tokens, urlsInContent };
+  });
+
+  const unpublished: SierraLeoneTechTopic[] = [];
+  let removedCount = 0;
+
+  for (const topic of topics) {
+    const normTopicTitle = normalizeTitleText(topic.title || '');
+    const normSuggestedTitle = normalizeTitleText(topic.suggestedBlogTitle || '');
+    const topicUrl = normalizeUrlForComparison(topic.sourceUrl);
+    const topicTokens = significantTokens(`${topic.title} ${topic.suggestedBlogTitle || ''}`);
+    const uniqueTopicTokens = Array.from(new Set(topicTokens));
+
+    const alreadyPublished = publishedEntries.some((pub) => {
+      if (topicUrl && pub.urlsInContent.has(topicUrl)) return true;
+
+      if (normTopicTitle.length >= 16 && pub.normTitle.includes(normTopicTitle)) return true;
+      if (normSuggestedTitle.length >= 16 && pub.normTitle.includes(normSuggestedTitle)) return true;
+      if (pub.normTitle.length >= 16 && (normTopicTitle.includes(pub.normTitle) || normSuggestedTitle.includes(pub.normTitle))) {
+        return true;
+      }
+
+      if (uniqueTopicTokens.length >= 3 && pub.tokens.size >= 3) {
+        let overlap = 0;
+        for (const tok of uniqueTopicTokens) {
+          if (pub.tokens.has(tok)) overlap++;
+        }
+        const denom = Math.min(uniqueTopicTokens.length, pub.tokens.size);
+        if (overlap >= 3 && overlap / denom >= 0.55) {
+          return true;
+        }
+      }
+
+      return false;
+    });
+
+    if (alreadyPublished) {
+      removedCount++;
+    } else {
+      unpublished.push(topic);
+    }
+  }
+
+  return { unpublished, removedCount };
+}
+
+/**
+ * Optionally uses Gemini or Groq (if configured) to generate focused live news search phrases for a topic.
+ * Never fabricates news items; only refines query terms for Google News RSS lookup.
+ */
+async function expandTopicSearchQueryWithAI(topicQuery: string): Promise<string[]> {
+  const clean = topicQuery.trim();
+  if (!clean) return [];
+
+  const geminiKey =
+    process.env.GEMINI_API_KEY ||
+    process.env.GOOGLE_AI_KEY ||
+    process.env.GOOGLE_API_KEY;
+  const groqKey = process.env.GROQ_API_KEY || process.env.GROQ_KEY;
+
+  const fallbackQueries = [
+    `${clean} "Sierra Leone" OR Freetown`,
+    `${clean} (technology OR tech OR mobile OR cyber OR telecom OR AI)`,
+  ];
+
+  const prompt = `Convert this tech blog search topic into 2 short, effective Google News search query strings (no explanations, JSON array of 2 strings only). Topic: "${clean}"`;
+
+  try {
+    if (groqKey) {
+      const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+        method: 'POST',
+        signal: AbortSignal.timeout(2200),
+        headers: {
+          Authorization: `Bearer ${groqKey}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          model: 'llama-3.1-8b-instant',
+          messages: [{ role: 'user', content: prompt }],
+          temperature: 0.2,
+          max_tokens: 120,
+        }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        const raw = String(data.choices?.[0]?.message?.content || '').trim();
+        const match = raw.match(/\[[\s\S]*\]/);
+        if (match) {
+          const parsed = JSON.parse(match[0]);
+          if (Array.isArray(parsed)) {
+            const valid = parsed.filter((x): x is string => typeof x === 'string' && x.trim().length > 2).slice(0, 2);
+            if (valid.length > 0) return Array.from(new Set([...valid, ...fallbackQueries])).slice(0, 3);
+          }
+        }
+      }
+    } else if (geminiKey) {
+      const res = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${geminiKey}`,
+        {
+          method: 'POST',
+          signal: AbortSignal.timeout(2200),
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: prompt }] }],
+            generationConfig: { temperature: 0.2, maxOutputTokens: 120 },
+          }),
+        }
+      );
+      if (res.ok) {
+        const data = await res.json();
+        const raw = String(data.candidates?.[0]?.content?.parts?.[0]?.text || '').trim();
+        const match = raw.match(/\[[\s\S]*\]/);
+        if (match) {
+          const parsed = JSON.parse(match[0]);
+          if (Array.isArray(parsed)) {
+            const valid = parsed.filter((x): x is string => typeof x === 'string' && x.trim().length > 2).slice(0, 2);
+            if (valid.length > 0) return Array.from(new Set([...valid, ...fallbackQueries])).slice(0, 3);
+          }
+        }
+      }
+    }
+  } catch {
+    // Non-fatal: use deterministic fallback queries
+  }
+
+  return fallbackQueries;
+}
+
+/**
+ * Fetch live Sierra Leone & topic tech news from Google News RSS,
  * resolving publisher URLs and capturing multiple original photos & facts from each source.
  */
 export async function fetchLiveGoogleNewsSL(searchQuery?: string, forceLive = false): Promise<SierraLeoneTechTopic[]> {
   try {
-    const defaultQuery = searchQuery 
-      ? `"${searchQuery}" "Sierra Leone"`
-      : `("Sierra Leone") AND (technology OR ICT OR digital OR telecom OR "MoCTI" OR "Salima Bah" OR smartphone OR fiber OR internet OR fintech)`;
-      
-    const encoded = encodeURIComponent(defaultQuery);
-    const feedUrl = `https://news.google.com/rss/search?q=${encoded}&hl=en-US&gl=US&ceid=US:en`;
+    const cleanQuery = searchQuery?.trim();
+    const searchStrings = cleanQuery
+      ? await expandTopicSearchQueryWithAI(cleanQuery)
+      : [
+          `("Sierra Leone" OR Freetown) AND (technology OR ICT OR digital OR telecom OR "MoCTI" OR "Salima Bah" OR smartphone OR fiber OR internet OR fintech OR cybersecurity)`,
+          `("West Africa" OR "Sierra Leone") AND (mobile OR AI OR startup OR fintech OR internet OR laptop OR cybersecurity)`,
+        ];
 
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 4500);
+    const rawFeedItems: Array<{ titleMatch: string; linkMatch: string; pubDateStr: string; sourceName: string; rawDesc: string }> = [];
+    const seenRawTitles = new Set<string>();
 
-    const fetchOptions: RequestInit & { next?: { revalidate: number } } = {
-      signal: controller.signal,
-      headers: {
-        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko)',
-      },
-      ...(forceLive ? { cache: 'no-store' as const } : { next: { revalidate: 3600 } }),
-    };
+    await Promise.allSettled(
+      searchStrings.map(async (qStr) => {
+        const feedUrl = `https://news.google.com/rss/search?q=${encodeURIComponent(qStr)}&hl=en-US&gl=US&ceid=US:en`;
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), 4500);
+        try {
+          const fetchOptions: RequestInit & { next?: { revalidate: number } } = {
+            signal: controller.signal,
+            headers: {
+              'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko)',
+            },
+            ...(forceLive || cleanQuery ? { cache: 'no-store' as const } : { next: { revalidate: 3600 } }),
+          };
+          const res = await fetch(feedUrl, fetchOptions);
+          if (!res.ok) return;
+          const xml = await res.text();
+          const itemMatches = xml.match(/<item>[\s\S]*?<\/item>/gi) || [];
+          for (const itemXml of itemMatches.slice(0, 8)) {
+            const titleM = itemXml.match(/<title>([\s\S]*?)<\/title>/i);
+            const linkM = itemXml.match(/<link>([\s\S]*?)<\/link>/i);
+            if (!titleM || !linkM) continue;
+            const rawTitle = cleanXmlText(titleM[1]);
+            const rawLink = cleanXmlText(linkM[1]);
+            const key = normalizeTitleText(rawTitle).slice(0, 50);
+            if (seenRawTitles.has(key)) continue;
+            seenRawTitles.add(key);
 
-    const res = await fetch(feedUrl, fetchOptions);
-    clearTimeout(timeout);
+            const pubDateM = itemXml.match(/<pubDate>([\s\S]*?)<\/pubDate>/i);
+            const sourceM = itemXml.match(/<source[^>]*>([\s\S]*?)<\/source>/i);
+            const descM = itemXml.match(/<description>([\s\S]*?)<\/description>/i);
+            rawFeedItems.push({
+              titleMatch: rawTitle,
+              linkMatch: rawLink,
+              pubDateStr: pubDateM ? pubDateM[1].trim() : new Date().toLocaleDateString(),
+              sourceName: sourceM ? cleanXmlText(sourceM[1]) : 'Google News',
+              rawDesc: descM ? cleanXmlText(descM[1]).replace(/<[^>]*>/g, '') : '',
+            });
+          }
+        } finally {
+          clearTimeout(timeout);
+        }
+      })
+    );
 
-    if (!res.ok) return [];
+    if (rawFeedItems.length === 0) return [];
 
-    const xml = await res.text();
-    const itemMatches = xml.match(/<item>[\s\S]*?<\/item>/gi) || [];
-
-    const parsedPromises = itemMatches.slice(0, 8).map(async (itemXml): Promise<SierraLeoneTechTopic | null> => {
-      const titleMatch = itemXml.match(/<title>([\s\S]*?)<\/title>/i);
-      const linkMatch = itemXml.match(/<link>([\s\S]*?)<\/link>/i);
-      const pubDateMatch = itemXml.match(/<pubDate>([\s\S]*?)<\/pubDate>/i);
-      const sourceMatch = itemXml.match(/<source[^>]*>([\s\S]*?)<\/source>/i);
-      const descMatch = itemXml.match(/<description>([\s\S]*?)<\/description>/i);
-
-      if (!titleMatch || !linkMatch) return null;
-
-      const rawTitle = cleanXmlText(titleMatch[1]);
-      const rawLink = cleanXmlText(linkMatch[1]);
-      const pubDateStr = pubDateMatch ? pubDateMatch[1].trim() : new Date().toLocaleDateString();
-      const sourceName = sourceMatch ? cleanXmlText(sourceMatch[1]) : 'Google News';
-      const rawDesc = descMatch ? cleanXmlText(descMatch[1]).replace(/<[^>]*>/g, '') : '';
+    const parsedPromises = rawFeedItems.slice(0, 10).map(async (item): Promise<SierraLeoneTechTopic | null> => {
+      const { titleMatch: rawTitle, linkMatch: rawLink, pubDateStr, sourceName, rawDesc } = item;
 
       // Clean source off title if Google News appends " - Publisher"
       let cleanTitle = rawTitle;
@@ -1056,12 +1265,12 @@ export async function fetchLiveGoogleNewsSL(searchQuery?: string, forceLive = fa
       const richSummary =
         sourceDetails.paragraphs[0]?.slice(0, 280) ||
         rawDesc.slice(0, 280) ||
-        `Breaking development in Sierra Leone (${sourceName}): ${cleanTitle}`;
+        `Latest coverage from ${sourceName}: ${cleanTitle}`;
 
       return {
         id,
         title: cleanTitle,
-        suggestedBlogTitle: `${cleanTitle}: What It Means for Sierra Leone's Tech Ecosystem`,
+        suggestedBlogTitle: cleanTitle,
         category,
         source: sourceName,
         sourceUrl: resolvedUrl,
@@ -1071,12 +1280,12 @@ export async function fetchLiveGoogleNewsSL(searchQuery?: string, forceLive = fa
           extractedFacts.length > 0
             ? extractedFacts
             : [
-                `Reported by ${sourceName} regarding Sierra Leone technology development.`,
+                `Reported by ${sourceName}.`,
                 `Source Reference: ${resolvedUrl}`,
               ],
         extractedFacts,
-        suggestedAngle: `Write a deeply reported feature examining every angle of this development in Sierra Leone.`,
-        writingPrompt: `Write a comprehensive, deeply researched journalistic article about "${cleanTitle}" (Source: ${sourceName}, Reference URL: ${resolvedUrl}). Cover the full factual background, key stakeholders, technical/economic implications for Sierra Leone, and place BridgeTech IT Services' brief commentary solely at the very end immediately before the reference card.`,
+        suggestedAngle: `Investigate the key technical facts, user impact, and relevance for Freetown and Sierra Leone.`,
+        writingPrompt: `Write a comprehensive, deeply researched journalistic article about "${cleanTitle}" (Source: ${sourceName}, Reference URL: ${resolvedUrl}). Cover the full factual background, key stakeholders, technical/economic implications, and place BridgeTech IT Services' brief commentary solely at the very end immediately before the reference card.`,
         imageUrl,
         imageCaption,
         sourceImages: hasRealSourcePhotos
@@ -1089,43 +1298,58 @@ export async function fetchLiveGoogleNewsSL(searchQuery?: string, forceLive = fa
     const settled = await Promise.all(parsedPromises);
     return settled.filter((item): item is SierraLeoneTechTopic => item !== null);
   } catch (error) {
-    console.warn('[SL Tech News Finder] Live RSS fetch failed, relying on curated topics:', error);
+    console.warn('[SL Tech News Finder] Live RSS fetch failed:', error);
     return [];
   }
 }
 
 /**
- * Get unified Sierra Leone tech topics, filtered by search query or category
+ * Get unified Sierra Leone tech topics:
+ * - Always removes stories that have already been published on the blog.
+ * - On live refresh (without query) or topic search, prioritizes live fetched news and
+ *   returns an explicit "No new story found" message when no unpublished matches exist.
  */
 export async function getSierraLeoneTechNews(options: {
   query?: string;
   category?: string;
   forceLive?: boolean;
+  includeCurated?: boolean;
 } = {}): Promise<{
   topics: SierraLeoneTechTopic[];
   total: number;
+  publishedFilteredCount: number;
+  message: string;
   categories: string[];
 }> {
-  const { query, category, forceLive } = options;
+  const { query, category, forceLive = false, includeCurated } = options;
+  const trimmedQuery = query?.trim();
 
-  let liveItems: SierraLeoneTechTopic[] = [];
-  try {
-    liveItems = await fetchLiveGoogleNewsSL(query, Boolean(forceLive));
-  } catch {
-    liveItems = [];
-  }
+  const [liveItemsResult, publishedPostsResult] = await Promise.allSettled([
+    fetchLiveGoogleNewsSL(trimmedQuery, Boolean(forceLive || trimmedQuery)),
+    fetchPublishedBlogPosts(),
+  ]);
 
-  // Prioritize verified live Sierra Leone stories (especially those with real source photography), followed by curated dossiers
+  const liveItems = liveItemsResult.status === 'fulfilled' ? liveItemsResult.value : [];
+  const publishedPosts = publishedPostsResult.status === 'fulfilled' ? publishedPostsResult.value : [];
+
+  // Keep curated topics for initial default view or explicit curated browsing;
+  // when clicking "Refresh Live News" with no search term, scan live stories cleanly.
+  const shouldIncludeCurated =
+    includeCurated !== undefined ? includeCurated : !forceLive || Boolean(trimmedQuery);
+
   const liveWithPhotos = liveItems.filter((item) => item.sourceImages && item.sourceImages.length > 0);
   const liveWithoutPhotos = liveItems.filter((item) => !item.sourceImages || item.sourceImages.length === 0);
-  const combined = [...liveWithPhotos, ...CURATED_SL_TECH_TOPICS.slice(0, 1), ...liveWithoutPhotos, ...CURATED_SL_TECH_TOPICS.slice(1)];
 
-  // Deduplicate by title similarity
+  const combined = shouldIncludeCurated
+    ? [...liveWithPhotos, ...liveWithoutPhotos, ...CURATED_SL_TECH_TOPICS]
+    : [...liveWithPhotos, ...liveWithoutPhotos];
+
+  // Deduplicate within candidate batch
   const seenTitles = new Set<string>();
   const uniqueTopics: SierraLeoneTechTopic[] = [];
 
   for (const item of combined) {
-    const normalized = item.title.toLowerCase().replace(/[^a-z0-9]/g, ' ').slice(0, 35);
+    const normalized = normalizeTitleText(item.title).slice(0, 40);
     if (!seenTitles.has(normalized)) {
       seenTitles.add(normalized);
       uniqueTopics.push(item);
@@ -1135,23 +1359,46 @@ export async function getSierraLeoneTechNews(options: {
   // Apply category filtering
   let filtered = uniqueTopics;
   if (category && category !== 'All Categories') {
-    filtered = filtered.filter(item => item.category === category);
+    filtered = filtered.filter((item) => item.category === category);
   }
 
-  // Apply query filtering if user provided a specific search string
-  if (query && query.trim()) {
-    const q = query.toLowerCase().trim();
-    filtered = filtered.filter(item => 
-      item.title.toLowerCase().includes(q) ||
-      item.summary.toLowerCase().includes(q) ||
-      item.category.toLowerCase().includes(q) ||
-      item.keyFacts.some(f => f.toLowerCase().includes(q))
-    );
+  // Apply query relevance filtering (matches any meaningful query term for multi-word topics)
+  if (trimmedQuery) {
+    const terms = normalizeTitleText(trimmedQuery)
+      .split(' ')
+      .filter((t) => t.length >= 2);
+    filtered = filtered.filter((item) => {
+      if (item.isLive) return true; // Already returned from Google News query for this topic
+      const haystack = `${item.title} ${item.summary} ${item.category} ${item.keyFacts.join(' ')}`.toLowerCase();
+      return terms.every((t) => haystack.includes(t));
+    });
+  }
+
+  // Remove any story that has already been published on the blog
+  const { unpublished, removedCount } = filterUnpublishedTopics(filtered, publishedPosts);
+
+  let message = '';
+  if (unpublished.length === 0) {
+    if (removedCount > 0) {
+      message = trimmedQuery
+        ? `No new story found for "${trimmedQuery}" — all matching stories have already been published.`
+        : 'No new story found — all discovered live stories have already been published.';
+    } else {
+      message = trimmedQuery
+        ? `No new story found for "${trimmedQuery}". Try a broader topic keyword.`
+        : 'No new story found right now.';
+    }
+  } else {
+    message = trimmedQuery
+      ? `Found ${unpublished.length} new unpublished ${unpublished.length === 1 ? 'story' : 'stories'} for "${trimmedQuery}".`
+      : `Found ${unpublished.length} new unpublished ${unpublished.length === 1 ? 'story' : 'stories'}.`;
   }
 
   return {
-    topics: filtered,
-    total: filtered.length,
+    topics: unpublished,
+    total: unpublished.length,
+    publishedFilteredCount: removedCount,
+    message,
     categories: [...SL_TECH_CATEGORIES],
   };
 }

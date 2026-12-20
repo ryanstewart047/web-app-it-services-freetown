@@ -176,13 +176,7 @@ export default function RootLayout({
         {/* Google AdSense Verification Meta Tag */}
         <meta name="google-adsense-account" content="ca-pub-9989697800650646" />
         
-        {/* Google AdSense Script - Using raw script tag to avoid data-nscript attribute */}
-        <script
-          async
-          src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9989697800650646"
-          crossOrigin="anonymous"
-        ></script>
-        {/* Synchronous Invalid-Click Guard: pause AdSense requests on excluded paths, non-production hosts, or iframes */}
+        {/* Conditional AdSense Loader & Admin Guard: only injects adsbygoogle.js on eligible public pages; never on admin panels */}
         <script
           id="adsense-route-guard"
           dangerouslySetInnerHTML={{ __html: getAdSenseHeadGuardScript() }}
