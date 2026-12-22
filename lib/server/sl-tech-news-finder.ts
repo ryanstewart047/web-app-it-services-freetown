@@ -67,199 +67,259 @@ export const CURATED_SL_TECH_TOPICS: SierraLeoneTechTopic[] = [
     ],
     suggestedAngle: "Analyze how domestic smartphone assembly slashes device import costs and creates high-skilled micro-soldering and technician jobs for Freetown youth.",
     writingPrompt: "Investigate and write a long-form journalistic feature about the US$21.9 Million mobile phone and electronics assembly plant MoU signed between Sierra Leone's Ministry of Communication, Technology and Innovation (MoCTI) and Unique Group at WAIIS 2026. Detail the factory rollout, youth vocational training, ECOWAS export strategy, affordability impact, and only add BridgeTech IT Services' local repair-ecosystem commentary in the closing section right before the references.",
-    imageUrl: 'https://mocti.gov.sl/wp-content/uploads/2026/11/government-unique-group-mobile-phone-assembly-mou-waiis-2026-1024x732.jpg',
-    imageCaption: 'Official MoCTI Signing: Minister Salima Bah and Unique Group MD Adama Touray sign the US$21.9M MoU in Freetown.',
-    isLive: false,
-  },
-  {
-    id: 'mocti-digital-development-strategy',
-    title: "Sierra Leone's National Digital Development Strategy 2025–2034: MoCTI's 10-Year Tech Blueprint",
-    suggestedBlogTitle: "Inside Sierra Leone's National Digital Development Strategy: MoCTI's 10-Year Roadmap to Transform Freetown into a Tech Hub",
-    category: 'Digital Governance & MoCTI',
-    source: 'MoCTI Official Strategy Portal',
-    sourceUrl: 'https://mocti.gov.sl',
-    pubDate: 'October 15, 2026',
-    summary: "MoCTI Minister Salima Monorma Bah has outlined a 10-year comprehensive masterplan focusing on national broadband expansion, digitized civil services, STEM curriculum overhauls, and modern data governance.",
-    keyFacts: [
-      "Targeting 80%+ nationwide broadband coverage by 2030.",
-      "Interconnecting all government ministries, departments, and agencies (MDAs) via centralized fiber networks.",
-      "Establishing sovereign cloud infrastructure and national digital identity integration.",
-      "Prioritizing digital literacy training across rural school districts."
+    imageUrl: 'https://mocti.gov.sl/wp-content/uploads/2026/11/government-unique-group-mobile-phone-assembly-mou-waiis-2026.jpg',
+    imageCaption: 'Official MoCTI photo: Signing of the US$21.9M mobile phone assembly MoU with Unique Group at WAIIS 2026.',
+    sourceImages: [
+      {
+        url: 'https://mocti.gov.sl/wp-content/uploads/2026/11/government-unique-group-mobile-phone-assembly-mou-waiis-2026.jpg',
+        caption: 'Official MoCTI photo: Government and Unique Group sign mobile phone assembly partnership at WAIIS 2026.',
+      },
     ],
-    suggestedAngle: "Examine how the 10-year strategy will modernize everyday public services and drive private sector IT adoption in Sierra Leone.",
-    writingPrompt: "Write a long-form analytical article examining Sierra Leone's National Digital Development Strategy (2025–2034) spearheaded by MoCTI Minister Salima Monorma Bah. Break down the pillars of universal connectivity, MDA fiber interconnection, sovereign cloud infrastructure, and rural STEM literacy, reserving BridgeTech IT Services' brief commentary solely for the closing section before the references.",
-    imageUrl: 'https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&w=1200&q=80',
-    imageCaption: 'Digital connectivity and fiber optic data infrastructure powering national development initiatives.',
     isLive: false,
   },
   {
-    id: 'natca-telecom-qos-fiber',
-    title: "NaTCA Enforces New Quality of Service (QoS) Standards and Drives Terrestrial Fiber Expansion Beyond Freetown",
-    suggestedBlogTitle: "NaTCA's Telecom QoS Revolution: How Fiber Backbone Expansion is Upgrading Internet Speeds Across Sierra Leone",
+    id: 'mocti-second-submarine-cable',
+    title: "Government & Telecom Operators Establish National Cable Company for Sierra Leone's Second Submarine Cable",
+    suggestedBlogTitle: "Sierra Leone Launches National Cable Company with World Bank Support to Build a Second Submarine Fiber Cable",
     category: 'Telecom & 4G/5G',
-    source: 'National Telecommunications Authority (NaTCA)',
-    sourceUrl: 'https://natca.gov.sl',
-    pubDate: 'November 05, 2026',
-    summary: "The National Telecommunications Authority (NaTCA) has imposed stricter latency, packet loss, and uptime mandates on mobile network operators, while accelerating terrestrial fiber backbone link-ups from Freetown into Waterloo, Bo, and Makeni.",
+    source: 'Ministry of Communication, Technology and Innovation (MoCTI)',
+    sourceUrl: 'https://mocti.gov.sl/government-and-telecommunications-operators-establish-national-cable-company-to-deliver-sierra-leones-second-submarine-cable-with-world-bank-support/',
+    pubDate: 'November 20, 2026',
+    summary: "Government and licensed telecom operators have formed a National Cable Company with World Bank backing to land a second submarine fiber optic cable, ending single-cable outage risks on Sierra Leone's internet.",
     keyFacts: [
-      "Operators required to meet minimum 98.5% network availability and transparent data billing.",
-      "Secondary fiber links deployed to prevent nationwide outages during coastal fiber maintenance.",
-      "Expanding high-capacity backhaul to provincial administrative centers.",
-      "Promoting infrastructure sharing between telecom operators to reduce consumer data costs."
+      "Replaces single-point reliance on the Africa Coast to Europe (ACE) submarine landing in Freetown.",
+      "Backed by World Bank infrastructure financing and joint telecom operator participation.",
+      "Designed to eliminate nationwide banking, telecom, and broadband outages during coastal cable cuts.",
+      "Complements terrestrial fiber backhaul expansions to Bo, Kenema, Waterloo, and Makeni."
     ],
-    suggestedAngle: "Help business owners and remote workers understand why fiber and telecom QoS improvements mean faster cloud backups and fewer dropped VoIP calls.",
-    writingPrompt: "Write a detailed, technical industry analysis of the new NaTCA Quality of Service (QoS) regulations and terrestrial fiber expansion in Sierra Leone. Examine how uptime mandates, packet-loss rules, and provincial fiber backhaul reshape reliability for banks, schools, and remote teams, placing BridgeTech IT Services' network-hardware perspective solely in the closing section before the source links.",
-    imageUrl: 'https://images.unsplash.com/photo-1544197150-b99a580bb7a8?auto=format&fit=crop&w=1200&q=80',
-    imageCaption: 'High-speed fiber optic data cables and telecommunication network hardware.',
+    suggestedAngle: "Explain how a redundant second submarine fiber cable protects banking, schools, and remote workers across Sierra Leone.",
+    writingPrompt: "Write a thorough technical investigation into the National Cable Company established by MoCTI and telecom operators with World Bank support to deliver Sierra Leone's second submarine fiber optic cable. Analyze ACE cable vulnerability, redundancy engineering, and enterprise multi-WAN continuity, placing BridgeTech IT Services' commentary solely at the closing section before the sources.",
+    imageUrl: 'https://mocti.gov.sl/wp-content/uploads/2026/11/national-cable-company-second-submarine-cable-waiis-2026.jpg',
+    imageCaption: 'Official MoCTI photo: Stakeholders launch the National Cable Company for Sierra Leone’s second submarine cable at WAIIS 2026.',
+    sourceImages: [
+      {
+        url: 'https://mocti.gov.sl/wp-content/uploads/2026/11/national-cable-company-second-submarine-cable-waiis-2026.jpg',
+        caption: 'Official MoCTI photo: Signing of the National Cable Company agreement for Sierra Leone’s second submarine cable.',
+      },
+    ],
     isLive: false,
   },
   {
-    id: 'starlink-satellite-broadband-sl',
-    title: "Satellite Internet & Starlink in Sierra Leone: Regulatory Framework, Off-Grid Connectivity, and Enterprise Deployment",
-    suggestedBlogTitle: "Starlink & Satellite Internet in Sierra Leone: Pricing, NaTCA Licensing, and How Off-Grid Businesses Can Connect",
+    id: 'mocti-natca-qos-equipment',
+    title: "MoCTI Hands Over Advanced Spectrum Monitoring & Quality of Service (QoS) Equipment to NatCA",
+    suggestedBlogTitle: "MoCTI Equips NatCA with New Spectrum Monitoring & QoS Hardware to Enforce Stronger Mobile Network Speeds",
     category: 'Telecom & 4G/5G',
-    source: 'West Africa Telecom News & NaTCA Briefing',
-    sourceUrl: 'https://natca.gov.sl',
-    pubDate: 'November 12, 2026',
-    summary: "As low-earth-orbit (LEO) satellite broadband expands across West Africa, Sierra Leone businesses, mining operations, and maritime vessels are adopting satellite dishes for high-speed off-grid connectivity.",
+    source: 'Ministry of Communication, Technology and Innovation (MoCTI)',
+    sourceUrl: 'https://mocti.gov.sl/mocti-hands-over-spectrum-monitoring-and-quality-of-service-equipment-to-natca/',
+    pubDate: 'October 30, 2026',
+    summary: "MoCTI has delivered real-time RF spectrum monitoring and Quality of Service (QoS) auditing equipment to the National Communications Authority (NatCA) to enforce stricter call-drop, latency, and data performance standards.",
     keyFacts: [
-      "Provides 100-220 Mbps download speeds in remote rural areas with zero terrestrial fiber coverage.",
-      "Critical for mining concessions, agricultural estates, and coastal logistics across Sierra Leone.",
-      "Requires professional surge protection and UPS power backup to survive Freetown's lightning season and power fluctuations.",
-      "NaTCA regulatory framework ensures lawful frequency spectrum alignment and security compliance."
+      "Enables independent measurement of 4G/5G signal quality, dropped calls, and mobile broadband throughput.",
+      "Supports lawful radio frequency interference tracking across Freetown and provincial centers.",
+      "Empowers NatCA to audit telecom compliance and consumer data billing transparency.",
+      "Protects authorized wireless spectrum for businesses, ISPs, and satellite broadband users."
     ],
-    suggestedAngle: "A technical guide for businesses evaluating satellite internet: equipment setup, power backup, lightning protection, and local IT installation.",
-    writingPrompt: "Write an exhaustive field report and technical breakdown of satellite broadband (including Starlink and VSAT) across Sierra Leone. Cover NaTCA spectrum licensing, coastal weather/lightning resilience, throughput benchmarks, and enterprise WAN integration, keeping BridgeTech IT Services' perspective strictly at the end right before the references.",
-    imageUrl: 'https://images.unsplash.com/photo-1516849841032-87cbac4d88f7?auto=format&fit=crop&w=1200&q=80',
-    imageCaption: 'Satellite communication dish providing broadband connectivity to remote and off-grid facilities.',
+    suggestedAngle: "Explain how spectrum monitoring and independent QoS auditing improve everyday mobile data reliability for Freetown consumers and businesses.",
+    writingPrompt: "Write a detailed industry report on MoCTI's handover of spectrum monitoring and Quality of Service (QoS) auditing equipment to NatCA in Sierra Leone. Detail RF spectrum compliance, independent broadband speed audits, and consumer impact, reserving BridgeTech IT Services' perspective solely for the closing section before the source links.",
+    imageUrl: 'https://mocti.gov.sl/wp-content/uploads/2026/10/mocti-hands-over-spectrum-monitoring-and-quality-of-service-equipment-to-natca-1.jpg',
+    imageCaption: 'Official MoCTI photo: Handover of RF spectrum monitoring and QoS inspection equipment to NatCA leadership.',
+    sourceImages: [
+      {
+        url: 'https://mocti.gov.sl/wp-content/uploads/2026/10/mocti-hands-over-spectrum-monitoring-and-quality-of-service-equipment-to-natca-1.jpg',
+        caption: 'Official MoCTI photo: Spectrum monitoring and Quality of Service hardware handed over to NatCA.',
+      },
+    ],
     isLive: false,
   },
   {
-    id: 'fintech-interoperability-mobile-money',
-    title: "Afrimoney & Orange Money Interoperability: How Cross-Network FinTech is Accelerating Freetown's Cashless Economy",
-    suggestedBlogTitle: "Cashless Freetown: How Mobile Money Interoperability and FinTech Sandboxes Are Changing Everyday Commerce",
-    category: 'FinTech & Payments',
-    source: 'Bank of Sierra Leone & FinTech Association',
-    sourceUrl: 'https://mocti.gov.sl',
-    pubDate: 'October 28, 2026',
-    summary: "Regulatory push by the Bank of Sierra Leone and telecom operators has enabled seamless wallet-to-wallet transfers between Orange Money and Afrimoney, lowering transaction fees for retail merchants across Sierra Leone.",
+    id: 'mocti-africell-sierratel-international',
+    title: "Government & Africell Partner to Establish Sierratel International for Cross-Border Telecom Expansion",
+    suggestedBlogTitle: "Sierra Leone & Africell Launch Sierratel International to Expand Domestic Telecom Infrastructure Beyond Borders",
+    category: 'Telecom & 4G/5G',
+    source: 'Ministry of Communication, Technology and Innovation (MoCTI)',
+    sourceUrl: 'https://mocti.gov.sl/government-and-africell-partner-to-establish-sierratel-international-expanding-sierra-leones-telecommunications-brand-into-african-markets/',
+    pubDate: 'November 20, 2026',
+    summary: "The Government of Sierra Leone and Africell have signed a strategic partnership creating Sierratel International to revive national carrier assets and scale regional connectivity across African markets.",
     keyFacts: [
-      "Over 65% of adult Sierra Leoneans rely on mobile wallets for daily commercial payments.",
-      "Interoperability allows instant payments between different telecom network users without cash withdrawal penalties.",
-      "Bank of Sierra Leone Regulatory Sandbox is piloting digital micro-loans, merchant QR systems, and payment gateway APIs.",
-      "Spurs e-commerce adoption for local supermarkets, restaurants, and IT service providers in Freetown."
+      "Revitalizes state-backed telecommunications capabilities through private-sector operational partnership.",
+      "Expands international voice/data peering and enterprise connectivity capacity.",
+      "Supports regional roaming, satellite backhaul coordination, and cross-border bandwidth delivery.",
+      "Strengthens Sierra Leone's telecommunications footprint within West Africa."
     ],
-    suggestedAngle: "Explain how small businesses and tech companies in Freetown can integrate mobile money payment gateways on their websites and retail checkouts.",
-    writingPrompt: "Write an analytical feature on mobile money interoperability (Orange Money & Afrimoney) and the Bank of Sierra Leone's fintech initiatives. Detail how wallet-to-wallet clearing, merchant QR systems, and sandbox APIs transform SME commerce across Freetown and the provinces, reserving BridgeTech IT Services' commentary exclusively for the closing section before the source links.",
-    imageUrl: 'https://images.unsplash.com/photo-1556742044-3c52d6e88c62?auto=format&fit=crop&w=1200&q=80',
-    imageCaption: 'Digital payment checkout and mobile wallet transactions in retail business.',
+    suggestedAngle: "Examine how revitalizing Sierratel alongside Africell affects wholesale bandwidth competition, enterprise leased lines, and regional connectivity.",
+    writingPrompt: "Write an analytical news feature on the partnership between the Government of Sierra Leone and Africell to establish Sierratel International. Cover strategic telecom restructuring, regional bandwidth capacity, and business connectivity impacts, placing BridgeTech IT Services' viewpoint strictly in the closing section before the references.",
+    imageUrl: 'https://mocti.gov.sl/wp-content/uploads/2026/11/sierratel-international-africell-partnership-waiis-2026.jpg',
+    imageCaption: 'Official MoCTI photo: Government and Africell officials formalize the Sierratel International partnership at WAIIS 2026.',
+    sourceImages: [
+      {
+        url: 'https://mocti.gov.sl/wp-content/uploads/2026/11/sierratel-international-africell-partnership-waiis-2026.jpg',
+        caption: 'Official MoCTI photo: Sierratel International partnership signing with Africell at WAIIS 2026.',
+      },
+    ],
     isLive: false,
   },
   {
-    id: 'cybersecurity-nc3-csirt-sl',
-    title: "Strengthening Sierra Leone's Cyber Defenses: National CSIRT and Enterprise Ransomware Protection",
-    suggestedBlogTitle: "Cybersecurity in Sierra Leone: Protecting Corporate Networks, Banks, and Small Businesses from Ransomware in 2026",
-    category: 'Cybersecurity & Enterprise',
-    source: 'National Cybersecurity Coordination Centre (NC3)',
-    sourceUrl: 'https://mocti.gov.sl',
-    pubDate: 'November 02, 2026',
-    summary: "Following the Cyber Security and Crime Act 2021, Sierra Leone's National Computer Security Incident Response Team (CSIRT) is collaborating with banks, government portals, and IT service providers to combat phishing, malware, and data theft.",
-    keyFacts: [
-      "Significant increase in corporate spear-phishing and business email compromise (BEC) attempts in West Africa.",
-      "NC3 guidelines mandate automated data backups, two-factor authentication (2FA), and staff cyber hygiene training.",
-      "Local enterprises often leave network router default passwords unchanged, exposing internal servers to automated botnets.",
-      "BridgeTech IT Services provides proactive firewall auditing, endpoint antivirus deployment, and disaster recovery planning in Freetown."
-    ],
-    suggestedAngle: "An urgent, actionable cybersecurity checklist for Sierra Leone business owners, school administrators, and corporate IT managers.",
-    writingPrompt: "Write a deep-dive cybersecurity dossier for organizations in Sierra Leone under the Cyber Security and Crime Act 2021 and NC3/CSIRT guidance. Analyze BEC spear-phishing, ransomware exposure, router misconfigurations, and zero-trust backup controls, placing BridgeTech IT Services' commentary solely at the very end before the reference card.",
-    imageUrl: 'https://images.unsplash.com/photo-1563986768609-322da13575f3?auto=format&fit=crop&w=1200&q=80',
-    imageCaption: 'Network security monitoring, intrusion detection, and data encryption shields.',
-    isLive: false,
-  },
-  {
-    id: 'solar-green-telecom-infrastructure',
-    title: "Green Power for Sierra Leone's Tech Grid: Solar Hybrid Systems and Lithium Power for Uninterrupted IT Infrastructure",
-    suggestedBlogTitle: "Solving Freetown's Power Challenge: How Solar Hybrid Systems and Lithium Batteries Keep Servers and Tech Hubs Online 24/7",
+    id: 'mocti-energy-telecom-integration',
+    title: "Government Announces Integrated Energy & Telecommunications Master Plan to Cut Connectivity Costs",
+    suggestedBlogTitle: "Sierra Leone Integrates Solar Power & Telecom Tower Networks to Slash Connectivity Costs Across the Country",
     category: 'Green Tech & Power',
-    source: 'Renewable Energy & ICT Clean Tech Forum',
-    sourceUrl: 'https://mocti.gov.sl',
-    pubDate: 'October 22, 2026',
-    summary: "With recurring power grid fluctuations and diesel fuel price volatility in Sierra Leone, tech hubs, telecom towers, and data centers are aggressively transitioning to solar PV arrays and LiFePO4 battery storage.",
+    source: 'Ministry of Communication, Technology and Innovation (MoCTI)',
+    sourceUrl: 'https://mocti.gov.sl/government-announces-partnership-to-integrate-energy-and-telecommunications-infrastructure-reduce-connectivity-costs-and-expand-digital-access/',
+    pubDate: 'November 19, 2026',
+    summary: "At WAIIS 2026, Sierra Leone launched a coordinated energy-telecom infrastructure partnership pairing clean power buildouts with fiber and tower expansion to lower operating costs and reach off-grid communities.",
     keyFacts: [
-      "Power instability is cited as the #1 operational cost and hardware destruction factor for electronics in Freetown.",
-      "Pure sine wave hybrid inverters protect sensitive server motherboards from brownouts and high-voltage line spikes.",
-      "Solar conversion reduces generator diesel consumption by up to 75% for corporate offices and telecom base stations.",
-      "BridgeTech IT Services designs and installs customized commercial solar backups and surge-suppression systems at Jui Junction."
+      "Diesel generator dependency accounts for a major share of mobile tower operating expenses in Sierra Leone.",
+      "Co-locating solar mini-grids and LiFePO4 battery storage with telecom sites cuts downtime and tower fuel burn.",
+      "Enables rural schools, clinics, and off-grid businesses to access affordable broadband.",
+      "Pure-sine-wave hybrid power reduces surge damage to routers, servers, and base-station radios."
     ],
-    suggestedAngle: "A practical guide showing how local businesses can pair pure sine wave inverters with solar panels to prevent computer motherboard burnout.",
-    writingPrompt: "Write a detailed engineering and market analysis on solar hybrid power and LiFePO4 lithium storage for ICT infrastructure in Sierra Leone. Compare grid volatility costs, diesel displacement on telecom towers, pure-sine-wave hardware protection, and TCO economics, leaving BridgeTech IT Services' viewpoint strictly for the closing section before the sources.",
-    imageUrl: 'https://images.unsplash.com/photo-1508514177221-188b1cf16e9d?auto=format&fit=crop&w=1200&q=80',
-    imageCaption: 'Solar photovoltaic panels generating sustainable, clean energy for tech hubs and communication towers.',
+    suggestedAngle: "Show how pairing solar hybrid energy with telecom expansion lowers rural broadband costs and protects electronics from power spikes.",
+    writingPrompt: "Write a detailed engineering and policy feature on Sierra Leone's announcement integrating energy and telecommunications infrastructure to cut connectivity costs. Explain tower diesel displacement, solar-hybrid economics, and grid-spike hardware protection, keeping BridgeTech IT Services' viewpoint solely in the closing section before the references.",
+    imageUrl: 'https://mocti.gov.sl/wp-content/uploads/2026/11/energy-telecommunications-master-plan-mou-waiis-2026.jpg',
+    imageCaption: 'Official MoCTI photo: Officials unveil the integrated Energy and Telecommunications Master Plan MoU at WAIIS 2026.',
+    sourceImages: [
+      {
+        url: 'https://mocti.gov.sl/wp-content/uploads/2026/11/energy-telecommunications-master-plan-mou-waiis-2026.jpg',
+        caption: 'Official MoCTI photo: Energy and Telecommunications Master Plan MoU presentation at WAIIS 2026.',
+      },
+    ],
     isLive: false,
   },
   {
-    id: 'orange-digital-center-stem-sl',
-    title: "Empowering Sierra Leone's Next Tech Generation: Free AI, Robotics, and Software Bootcamps at Orange Digital Center",
-    suggestedBlogTitle: "Freetown's Coding Renaissance: How Youth Coding Bootcamps and Tech Hubs Are Training Sierra Leone's Next Software Engineers",
+    id: 'mocti-cybercrime-security-raids',
+    title: "Joint Security Raids Target International Cybercrime Network in Sierra Leone; 18 Arrested",
+    suggestedBlogTitle: "Sierra Leone Cybercrime Crackdown: Security Forces Dismantle Suspected Network and What Local Businesses Must Learn",
+    category: 'Cybersecurity & Enterprise',
+    source: 'Ministry of Communication, Technology and Innovation (MoCTI)',
+    sourceUrl: 'https://mocti.gov.sl/security-raids-target-suspected-international-cybercrime-network-18-arrested/',
+    pubDate: 'October 28, 2026',
+    summary: "Following coordinated intelligence and enforcement under Sierra Leone's cybersecurity framework, security forces raided suspected international cyber fraud hubs, arresting 18 suspects and detaining approximately 400 individuals.",
+    keyFacts: [
+      "Demonstrates stepped-up national enforcement alongside the Cyber Security and Crime Act 2021.",
+      "Highlights rising sophistication of social engineering, SIM-box fraud, and business email scams.",
+      "Businesses and NGOs in Freetown face growing exposure to phishing and compromised Wi-Fi routers.",
+      "Two-factor authentication (2FA), endpoint protection, and encrypted offsite backups remain critical defenses."
+    ],
+    suggestedAngle: "Connect recent cybercrime enforcement actions to practical steps Freetown businesses and smartphone users should take against scams and account takeovers.",
+    writingPrompt: "Write a deeply reported cybersecurity dossier examining Sierra Leone's security raids against suspected cybercrime rings as reported by MoCTI. Analyze fraud vectors, SIM/router security hygiene, 2FA, and corporate incident readiness, placing BridgeTech IT Services' practical advice solely at the closing section before the references.",
+    imageUrl: 'https://mocti.gov.sl/wp-content/uploads/2026/10/security-raids-target-suspected-international-cybercrime-network-18-arrested-1.jpg',
+    imageCaption: 'Official MoCTI photo: Cybersecurity enforcement update detailing operations against suspected cybercrime networks.',
+    sourceImages: [
+      {
+        url: 'https://mocti.gov.sl/wp-content/uploads/2026/10/security-raids-target-suspected-international-cybercrime-network-18-arrested-1.jpg',
+        caption: 'Official MoCTI photo: Press release briefing on joint cybersecurity enforcement raids in Sierra Leone.',
+      },
+    ],
+    isLive: false,
+  },
+  {
+    id: 'mocti-salpost-felei-techcity',
+    title: "SALPOST & Felei TechCity Present Digital Logistics and Innovation Hub Proposals at WAIIS 2026",
+    suggestedBlogTitle: "SALPOST & Felei TechCity Unveil Digital Commerce and Tech Park Investment Plans for Sierra Leone",
+    category: 'FinTech & Payments',
+    source: 'Ministry of Communication, Technology and Innovation (MoCTI)',
+    sourceUrl: 'https://mocti.gov.sl/salpost-and-felei-techcity-present-investment-proposals-at-waiis-2026-pre-summit/',
+    pubDate: 'November 20, 2026',
+    summary: "SALPOST and Felei TechCity pitched digital postal-logistics modernization and dedicated tech-park infrastructure at the WAIIS 2026 pre-summit to support e-commerce, mobile payments, and tech startups across Sierra Leone.",
+    keyFacts: [
+      "Transforms SALPOST branches into digital delivery, e-commerce fulfillment, and citizen service points.",
+      "Felei TechCity creates serviced workspace, high-speed fiber, and startup incubation capacity.",
+      "Supports growing mobile-money checkout ecosystems for local Freetown and provincial merchants.",
+      "Connects physical parcel logistics with Sierra Leone's expanding cashless retail sector."
+    ],
+    suggestedAngle: "Explain how modernizing national parcel logistics and building Felei TechCity boosts e-commerce and tech entrepreneurship in Sierra Leone.",
+    writingPrompt: "Write an analytical feature on the investment proposals presented by SALPOST and Felei TechCity at the WAIIS 2026 pre-summit. Cover digital addressing, e-commerce fulfillment, mobile payment integration, and startup incubation in Sierra Leone, keeping BridgeTech IT Services' viewpoint strictly in the closing section before the references.",
+    imageUrl: 'https://mocti.gov.sl/wp-content/uploads/2026/11/salpost-felei-techcity-waiis-2026-presentation.jpg',
+    imageCaption: 'Official MoCTI photo: SALPOST and Felei TechCity leadership presenting digital commerce investment proposals at WAIIS 2026.',
+    sourceImages: [
+      {
+        url: 'https://mocti.gov.sl/wp-content/uploads/2026/11/salpost-felei-techcity-waiis-2026-presentation.jpg',
+        caption: 'Official MoCTI photo: Presentation by SALPOST and Felei TechCity at WAIIS 2026 Pre-Summit.',
+      },
+    ],
+    isLive: false,
+  },
+  {
+    id: 'mocti-sl-domain-governance',
+    title: "MoCTI Establishes Stakeholder Working Group to Guide Transfer of Sierra Leone's .SL Internet Domain",
+    suggestedBlogTitle: "Bringing Home .SL: How MoCTI's Working Group Will Modernize Sierra Leone's Official Internet Domain",
+    category: 'Digital Governance & MoCTI',
+    source: 'Ministry of Communication, Technology and Innovation (MoCTI)',
+    sourceUrl: 'https://mocti.gov.sl/mocti-establishes-sl-stakeholder-working-group-to-guide-transfer-of-sierra/',
+    pubDate: 'November 10, 2026',
+    summary: "MoCTI convened telecom operators, universities, banks, and local developers into a Stakeholder Working Group to transition Sierra Leone's country-code top-level domain (.sl) to modern, accessible local governance.",
+    keyFacts: [
+      "Simplifies registering .sl, .com.sl, .org.sl, and .edu.sl domains for Sierra Leonean startups and institutions.",
+      "Introduces transparent DNS security (DNSSEC) and automated registrar workflows.",
+      "Keeps sovereign digital infrastructure governance anchored inside Sierra Leone.",
+      "Boosts trust and local search visibility for Freetown and provincial businesses online."
+    ],
+    suggestedAngle: "Explain what bringing .sl domain management under modernized local governance means for Sierra Leonean SMEs, developers, and institutions.",
+    writingPrompt: "Write a clear technical and policy article explaining MoCTI's .SL Stakeholder Working Group and the modernization of Sierra Leone's country-code domain (.sl). Cover registrar automation, DNSSEC resilience, and why local .sl branding matters for startups and businesses, reserving BridgeTech IT Services' note exclusively for the closing section before the references.",
+    imageUrl: 'https://mocti.gov.sl/wp-content/uploads/2026/11/mocti-establishes-sl-stakeholder-working-group-to-guide-transfer-of-sierra-1.jpg',
+    imageCaption: 'Official MoCTI photo: .SL Stakeholder Working Group convened in Freetown to modernize national domain governance.',
+    sourceImages: [
+      {
+        url: 'https://mocti.gov.sl/wp-content/uploads/2026/11/mocti-establishes-sl-stakeholder-working-group-to-guide-transfer-of-sierra-1.jpg',
+        caption: 'Official MoCTI photo: .SL internet domain working group meeting hosted by MoCTI.',
+      },
+    ],
+    isLive: false,
+  },
+  {
+    id: 'mocti-learn2earn-youth-cohort',
+    title: "Learn2Earn Program Trains 120 Sierra Leonean Youth in Cohort 4 Digital & Technical Skills",
+    suggestedBlogTitle: "Inside Cohort 4 of Sierra Leone's Learn2Earn Tech Program: Training 120 Young Digital Builders",
     category: 'Startups & Youth STEM',
-    source: 'Orange Digital Center & FBC Innovation Lab',
-    sourceUrl: 'https://mocti.gov.sl',
-    pubDate: 'November 14, 2026',
-    summary: "Non-profit coding academies, university innovation labs at Fourah Bay College (FBC) and Njala, and tech hubs across Freetown are equipping thousands of young Sierra Leoneans with full-stack programming, AI prompt engineering, and hardware repair skills.",
+    source: 'Ministry of Communication, Technology and Innovation (MoCTI)',
+    sourceUrl: 'https://mocti.gov.sl/learn2earn-now-training-120-young-people-as-cohort-4-begins/',
+    pubDate: 'October 25, 2026',
+    summary: "Cohort 4 of the Learn2Earn digital skills initiative has kicked off with 120 young Sierra Leoneans receiving hands-on instruction in software skills, digital entrepreneurship, and technical employability.",
     keyFacts: [
-      "Over 1,200 students graduated in 2026 with certificates in Python, Web Development, and Digital Marketing.",
-      "High local demand for web developers, IT network administrators, and smartphone hardware technicians.",
-      "Bridging the gender gap in technology through specialized 'Women in Tech' coding scholarships.",
-      "Local tech businesses provide apprenticeship pathways and real-world project mentorship."
+      "Equips 120 youth participants in Cohort 4 with market-ready software and digital productivity skills.",
+      "Bridges the gap between classroom education and remote freelance or local ICT enterprise work.",
+      "Expands gender inclusion and practical tech mentorship across Freetown and partner hubs.",
+      "Supports demand for skilled developers, hardware technicians, and IT support specialists."
     ],
-    suggestedAngle: "Celebrate the growing tech talent pool in Sierra Leone and discuss how young graduates can turn coding skills into high-paying freelance careers or IT enterprise roles.",
-    writingPrompt: "Write an investigative spotlight on youth STEM education, university innovation labs, and software engineering bootcamps in Sierra Leone. Examine graduation numbers, employer skill gaps, women-in-tech pathways, and remote tech exports, keeping BridgeTech IT Services' perspective solely at the very end before the reference links.",
-    imageUrl: 'https://images.unsplash.com/photo-1531482615713-2afd69097998?auto=format&fit=crop&w=1200&q=80',
-    imageCaption: 'Young technology students collaborating on software programming and digital innovation in West Africa.',
+    suggestedAngle: "Highlight real career pathways emerging from Learn2Earn Cohort 4 and what employers look for in young Sierra Leonean tech graduates.",
+    writingPrompt: "Write an engaging feature on Cohort 4 of Sierra Leone's Learn2Earn program training 120 youth in digital skills as announced by MoCTI. Examine curriculum priorities, freelance/local job readiness, and youth tech entrepreneurship, keeping BridgeTech IT Services' perspective solely in the closing section before the references.",
+    imageUrl: 'https://mocti.gov.sl/wp-content/uploads/2026/10/learn2earn-now-training-120-young-people-as-cohort-4-begins-1.jpg',
+    imageCaption: 'Official MoCTI photo: Cohort 4 participants attending the Learn2Earn digital skills launch in Sierra Leone.',
+    sourceImages: [
+      {
+        url: 'https://mocti.gov.sl/wp-content/uploads/2026/10/learn2earn-now-training-120-young-people-as-cohort-4-begins-1.jpg',
+        caption: 'Official MoCTI photo: Learn2Earn Cohort 4 training cohort opening session.',
+      },
+    ],
     isLive: false,
   },
   {
-    id: 'ncra-digital-id-integration',
-    title: "NCRA's Digital Identity Revolution: Securing Sierra Leone's Banking, Passports, and E-Government",
-    suggestedBlogTitle: "The Power of the National ID: How Sierra Leone's NCRA Digital Identification Is Modernizing Banking and Healthcare",
+    id: 'ncra-mocti-digital-governance-mou',
+    title: "NCRA & MoCTI Digital Governance MoU: Integrating National Digital ID with Public Data Systems",
+    suggestedBlogTitle: "How Sierra Leone's NCRA & MoCTI Data Exchange Agreement Powers Digital ID Across Banking and GovTech",
     category: 'Digital Governance & MoCTI',
     source: 'National Civil Registration Authority (NCRA)',
-    sourceUrl: 'https://ncra.gov.sl',
+    sourceUrl: 'https://ncra.gov.sl/ncra-and-mocti-sign-a-landmark-digital-governance-mou/',
     pubDate: 'November 08, 2026',
-    summary: "The National Civil Registration Authority (NCRA) has accelerated the mandatory integration of the National Identification Number (NIN) across banking, SIM card registration, driving licenses, and public sector employment verification.",
+    summary: "The National Civil Registration Authority (NCRA) and MoCTI partnered on a digital governance and data exchange layer connecting biometric National Identification Numbers (NIN) with banking KYC, SIM verification, and e-government portals.",
     keyFacts: [
-      "Biometric National ID cards feature high-security chip integration and QR validation.",
-      "Eliminates identity fraud and ghost workers across public payroll systems.",
-      "Facilitates rapid e-KYC (Know Your Customer) onboarding for commercial banks and microfinance institutions.",
-      "Prepares the foundation for centralized digital health records and unified citizen portals."
+      "Biometric National ID cards feature high-security chip integration and QR verification.",
+      "Reduces identity fraud and speeds up bank/mobile-money KYC onboarding across Sierra Leone.",
+      "Connects public registries through a standardized national data exchange layer.",
+      "Reinforces strict privacy and cybersecurity controls over citizen records."
     ],
-    suggestedAngle: "A helpful guide for citizens and business HR departments on how the biometric National ID simplifies verification, tax filings, and banking in Sierra Leone.",
-    writingPrompt: "Write a clear, educational blog article explaining the significance of Sierra Leone's National Civil Registration Authority (NCRA) biometric digital ID system. Outline how NIN integration is curbing financial fraud, modernizing banking verification, and setting the stage for fully digital public services.",
-    imageUrl: 'https://images.unsplash.com/photo-1557804506-669a67965ba0?auto=format&fit=crop&w=1200&q=80',
-    imageCaption: 'Biometric identification, smart card validation, and digital identity security.',
+    suggestedAngle: "Explain how NCRA-MoCTI data exchange streamlines SIM verification, mobile banking KYC, and secure digital identity across Sierra Leone.",
+    writingPrompt: "Write a clear educational article on the NCRA and MoCTI digital governance MoU and national data exchange architecture in Sierra Leone. Outline biometric NIN verification, e-KYC efficiency for fintechs/banks, and data privacy safeguards, placing BridgeTech IT Services' viewpoint solely in the closing section before the source card.",
+    imageUrl: 'https://ncra.gov.sl/wp-content/uploads/2024/05/Min-and-DG.jpg',
+    imageCaption: 'Official NCRA photo: NCRA Director General and MoCTI Minister Salima Monorma Bah signing the digital governance MoU.',
+    sourceImages: [
+      {
+        url: 'https://ncra.gov.sl/wp-content/uploads/2024/05/Min-and-DG.jpg',
+        caption: 'Official NCRA photo: MoCTI Minister Salima Bah and NCRA leadership at the digital governance MoU signing.',
+      },
+    ],
     isLive: false,
   },
-  {
-    id: 'subsea-cable-secondary-landing',
-    title: "Protecting Sierra Leone's Internet: The Push for a Secondary Submarine Fiber Optic Cable Landing Station",
-    suggestedBlogTitle: "Why Sierra Leone Needs a Second Submarine Cable: Securing National Internet Resilience Against Deep-Sea Cable Cuts",
-    category: 'Telecom & 4G/5G',
-    source: 'West Africa Telecommunications Review',
-    sourceUrl: 'https://mocti.gov.sl',
-    pubDate: 'October 30, 2026',
-    summary: "Following recent undersea fiber cuts along the West African coast that caused severe outages in multiple countries, MoCTI and regional telecom consortiums are pushing for a redundant second submarine cable landing station in Freetown.",
-    keyFacts: [
-      "Sierra Leone currently depends heavily on the Africa Coast to Europe (ACE) submarine cable landing in Freetown.",
-      "Deep-sea seismic events or fishing trawlers can sever underwater cables, crippling banking and international bandwidth.",
-      "A secondary cable connection (such as 2Africa or Equiano spur) would provide automatic failover redundancy.",
-      "BridgeTech IT Services emphasizes the critical importance of multi-WAN failover routers for local enterprise networks."
-    ],
-    suggestedAngle: "Explain the vulnerability of undersea internet cables and what Freetown businesses must do to maintain uninterrupted operations during international cable cuts.",
-    writingPrompt: "Write a thorough technical investigation into submarine fiber optic cable resilience in Sierra Leone and along West Africa's coast. Analyze single-landing risk on the ACE cable, regional redundancy spurs, multi-WAN continuity architecture, and national telecom strategy, placing BridgeTech IT Services' commentary solely at the closing section before the sources.",
-    imageUrl: 'https://images.unsplash.com/photo-1558494949-ef010cbdcc31?auto=format&fit=crop&w=1200&q=80',
-    imageCaption: 'High-bandwidth undersea fiber optic communication cables and core switching hardware connecting nations.',
-    isLive: false,
-  }
 ];
 
 /**
@@ -314,11 +374,8 @@ export async function resolveGoogleNewsUrl(sourceUrl: string): Promise<string> {
   }
 
   try {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 3500);
-
     const res = await fetch(sourceUrl, {
-      signal: controller.signal,
+      signal: AbortSignal.timeout(4500),
       headers: {
         'User-Agent':
           'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
@@ -331,7 +388,6 @@ export async function resolveGoogleNewsUrl(sourceUrl: string): Promise<string> {
     const idMatch = sourceUrl.match(/articles\/([^?]+)/);
 
     if (!sgMatch || !tsMatch || !idMatch) {
-      clearTimeout(timer);
       return sourceUrl;
     }
 
@@ -366,7 +422,7 @@ export async function resolveGoogleNewsUrl(sourceUrl: string): Promise<string> {
     ]);
 
     const bRes = await fetch('https://news.google.com/_/DotsSplashUi/data/batchexecute', {
-      signal: controller.signal,
+      signal: AbortSignal.timeout(3500),
       method: 'POST',
       headers: {
         'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8',
@@ -374,7 +430,6 @@ export async function resolveGoogleNewsUrl(sourceUrl: string): Promise<string> {
       },
       body: 'f.req=' + encodeURIComponent(payload),
     });
-    clearTimeout(timer);
 
     const bText = await bRes.text();
     const line = bText.split('\n').find((l) => l.includes('garturlres'));
@@ -659,7 +714,7 @@ export interface ExtractedSourceDetails {
 }
 
 const IMAGE_NOISE_PATTERN =
-  /(?:logo|icon|favicon|avatar|badge|pixel|1x1|blank|placeholder|spinner|doubleclick|ads|share|social|fb\.png|x\.png|yt\.png|rss\.png|twitter\.png|linkedin\.png|whatsapp|emoji|smilies|gravatar)/i;
+  /(?:^|[\/_.-])(favicon|avatar|badge|pixel|1x1|blank|placeholder|spinner|doubleclick|googlesyndication|adservice|advert|banner[-_]?ad|share[-_]?(?:btn|icon|button)|social[-_]?(?:icon|bar|share)|fb\.png|x\.png|yt\.png|rss\.png|twitter\.png|linkedin\.png|whatsapp|emoji|smilies|gravatar|site[-_]?logo|header[-_]?logo)(?:[\/_.-]|$)/i;
 const TINY_THUMB_PATTERN = /(?:-(?:1[0-4]\d|[5-9]\d)x(?:1[0-4]\d|[5-9]\d)\b|[?&](?:w|width)=(?:[1-9]\d|1\d\d)\b)/i;
 
 function pickLargestFromSrcset(srcset: string): string | null {
@@ -678,7 +733,11 @@ function pickLargestFromSrcset(srcset: string): string | null {
   return parts[0].url;
 }
 
-function normalizeCandidateImageUrl(rawCandidate: string, baseUrl: string): string | null {
+function normalizeCandidateImageUrl(
+  rawCandidate: string,
+  baseUrl: string,
+  allowEditorialLogo = false
+): string | null {
   let absUrl = rawCandidate.trim().replace(/&amp;/g, '&');
   if (!absUrl || absUrl.startsWith('data:') || absUrl.startsWith('blob:')) return null;
   try {
@@ -689,6 +748,7 @@ function normalizeCandidateImageUrl(rawCandidate: string, baseUrl: string): stri
   if (
     !/^https?:\/\//i.test(absUrl) ||
     IMAGE_NOISE_PATTERN.test(absUrl) ||
+    (!allowEditorialLogo && /(?:^|[\/_.-])logo(?:[\/_.-]|$)/i.test(absUrl)) ||
     TINY_THUMB_PATTERN.test(absUrl) ||
     /\.(?:svg|ico|gif)(?:\?|$)/i.test(absUrl)
   ) {
@@ -855,8 +915,8 @@ export async function extractSourceArticleDetails(url: string): Promise<Extracte
     const candidates: Array<{ url: string; caption?: string; altText?: string }> = [];
     const seenUrls = new Set<string>();
 
-    const pushCandidate = (rawImgUrl: string, caption?: string, altText?: string) => {
-      const absUrl = normalizeCandidateImageUrl(rawImgUrl, url);
+    const pushCandidate = (rawImgUrl: string, caption?: string, altText?: string, allowEditorialLogo = false) => {
+      const absUrl = normalizeCandidateImageUrl(rawImgUrl, url, allowEditorialLogo);
       if (!absUrl || seenUrls.has(absUrl)) return;
       seenUrls.add(absUrl);
       candidates.push({
@@ -866,7 +926,7 @@ export async function extractSourceArticleDetails(url: string): Promise<Extracte
       });
     };
 
-    // 1. OpenGraph & Twitter meta images
+    // 1. OpenGraph & Twitter meta images (allow publisher editorial hero images even if filename includes brand logo)
     const metaPatterns = [
       /<meta[^>]+property=["']og:image(?::secure_url)?["'][^>]+content=["']([^"']+)["']/i,
       /<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:image(?::secure_url)?["']/i,
@@ -875,7 +935,7 @@ export async function extractSourceArticleDetails(url: string): Promise<Extracte
     ];
     for (const pat of metaPatterns) {
       const m = html.match(pat);
-      if (m && m[1]) pushCandidate(m[1]);
+      if (m && m[1]) pushCandidate(m[1], undefined, undefined, true);
     }
 
     // 2. JSON-LD schema images (handles strings, objects, and arrays of photos)
@@ -949,12 +1009,20 @@ export async function extractSourceArticleDetails(url: string): Promise<Extracte
       }
     }
 
-    // Verify top candidates in parallel (pass referer so hotlink-protected CDNs allow probe)
+    // Verify top candidates in parallel (upgrade http:// -> https:// when reachable to avoid mixed content)
     const verifiedChecks = await Promise.all(
-      candidates.slice(0, 8).map(async (c) => ({
-        candidate: c,
-        ok: await verifyReachableImageUrl(c.url, url),
-      }))
+      candidates.slice(0, 8).map(async (c) => {
+        if (c.url.startsWith('http://')) {
+          const httpsUrl = `https://${c.url.slice(7)}`;
+          if (await verifyReachableImageUrl(httpsUrl, url)) {
+            return { candidate: { ...c, url: httpsUrl }, ok: true };
+          }
+        }
+        return {
+          candidate: c,
+          ok: await verifyReachableImageUrl(c.url, url),
+        };
+      })
     );
 
     const images = verifiedChecks
@@ -1252,12 +1320,11 @@ export async function fetchLiveGoogleNewsSL(searchQuery?: string, forceLive = fa
       const resolvedUrl = await resolveGoogleNewsUrl(rawLink);
       const sourceDetails = await extractSourceArticleDetails(resolvedUrl);
 
-      const fallbackSpec = getCategoryFallbackImages(category)[0];
       const hasRealSourcePhotos = sourceDetails.images.length > 0;
-      const imageUrl = hasRealSourcePhotos ? sourceDetails.images[0].url : fallbackSpec.url;
+      const imageUrl = hasRealSourcePhotos ? sourceDetails.images[0].url : undefined;
       const imageCaption = hasRealSourcePhotos
         ? sourceDetails.images[0].caption || `Original photo from ${sourceName}: ${cleanTitle}`
-        : fallbackSpec.caption;
+        : undefined;
 
       const id = `live-${Buffer.from(cleanTitle.slice(0, 30)).toString('base64').replace(/[^a-zA-Z0-9]/g, '').slice(0, 16)}`;
 
@@ -1304,6 +1371,115 @@ export async function fetchLiveGoogleNewsSL(searchQuery?: string, forceLive = fa
 }
 
 /**
+ * Fetch live official press releases with real source photographs directly from
+ * Sierra Leone government tech agencies (MoCTI, NatCA).
+ */
+export async function fetchLiveOfficialSlAgencies(searchQuery?: string): Promise<SierraLeoneTechTopic[]> {
+  const endpoints = [
+    {
+      sourceName: 'Ministry of Communication, Technology and Innovation (MoCTI)',
+      apiUrl: 'https://mocti.gov.sl/wp-json/wp/v2/posts?per_page=8&_embed',
+    },
+    {
+      sourceName: 'National Communications Authority (NatCA)',
+      apiUrl: 'https://natca.gov.sl/wp-json/wp/v2/posts?per_page=4&_embed',
+    },
+  ];
+
+  const qTerms = searchQuery?.trim()
+    ? normalizeTitleText(searchQuery)
+        .split(' ')
+        .filter((t) => t.length >= 2)
+    : [];
+
+  const settled = await Promise.allSettled(
+    endpoints.map(async ({ sourceName, apiUrl }) => {
+      const res = await fetch(apiUrl, {
+        signal: AbortSignal.timeout(4500),
+        headers: {
+          Accept: 'application/json',
+          'User-Agent': 'Mozilla/5.0 (compatible; BridgeTechNewsBot/1.0; +https://www.itservicesfreetown.com)',
+        },
+        cache: 'no-store',
+      });
+      if (!res.ok) return [] as SierraLeoneTechTopic[];
+      const posts = await res.json();
+      if (!Array.isArray(posts)) return [] as SierraLeoneTechTopic[];
+
+      const topics: SierraLeoneTechTopic[] = [];
+      for (const p of posts) {
+        const title = cleanXmlText(String(p?.title?.rendered || '').replace(/<[^>]+>/g, '').trim());
+        const link = String(p?.link || '').trim();
+        const contentHtml = String(p?.content?.rendered || '');
+        const excerptHtml = String(p?.excerpt?.rendered || '');
+        if (!title || !link || /annual report/i.test(title)) continue;
+
+        const prose = extractArticleProse(contentHtml, 3000);
+        const plainExcerpt = cleanXmlText(excerptHtml.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim());
+        const summary = prose.paragraphs[0]?.slice(0, 280) || plainExcerpt.slice(0, 280) || title;
+
+        if (qTerms.length > 0) {
+          const hay = `${title} ${summary} ${prose.paragraphs.join(' ')}`.toLowerCase();
+          if (!qTerms.every((t) => hay.includes(t))) continue;
+        }
+
+        const images: Array<{ url: string; caption?: string }> = [];
+        const featured = p?._embedded?.['wp:featuredmedia']?.[0];
+        if (featured?.source_url) {
+          const absFeatured = normalizeCandidateImageUrl(featured.source_url, link, true);
+          if (absFeatured) {
+            images.push({
+              url: absFeatured,
+              caption: `Official ${sourceName.includes('MoCTI') ? 'MoCTI' : 'NatCA'} photo: ${title}`,
+            });
+          }
+        }
+        const imgRegex = /<img[^>]+(?:data-src|src)=["']([^"']+)["'][^>]*>/gi;
+        let imgMatch: RegExpExecArray | null;
+        while ((imgMatch = imgRegex.exec(contentHtml)) !== null && images.length < 4) {
+          const abs = normalizeCandidateImageUrl(imgMatch[1], link);
+          if (abs && !images.some((i) => i.url === abs)) {
+            images.push({
+              url: abs,
+              caption: `Official ${sourceName.includes('MoCTI') ? 'MoCTI' : 'NatCA'} photo: ${title}`,
+            });
+          }
+        }
+
+        if (images.length === 0) continue;
+
+        const category = categorizeNewsItem(title, `${summary} ${prose.paragraphs.join(' ')}`);
+        const pubDate = p?.date ? new Date(p.date).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' }) : 'Recent';
+
+        topics.push({
+          id: `official-${Buffer.from(link).toString('base64').replace(/[^a-zA-Z0-9]/g, '').slice(0, 18)}`,
+          title,
+          suggestedBlogTitle: title,
+          category,
+          source: sourceName,
+          sourceUrl: link,
+          pubDate,
+          summary,
+          keyFacts: prose.paragraphs.slice(0, 4).length > 0 ? prose.paragraphs.slice(0, 4) : [summary],
+          extractedFacts: prose.paragraphs.slice(0, 5),
+          suggestedAngle: `Analyze this official Sierra Leone announcement and what it means for citizens, tech builders, and businesses in Freetown.`,
+          writingPrompt: `Write a deeply reported journalistic feature about "${title}" (Source: ${sourceName}, Reference URL: ${link}). Cover the verified facts, key stakeholders, and impact across Sierra Leone, placing BridgeTech IT Services' perspective solely at the end before the reference card.`,
+          imageUrl: images[0].url,
+          imageCaption: images[0].caption,
+          sourceImages: images,
+          isLive: true,
+        });
+      }
+      return topics;
+    })
+  );
+
+  return settled
+    .filter((r): r is PromiseFulfilledResult<SierraLeoneTechTopic[]> => r.status === 'fulfilled')
+    .flatMap((r) => r.value);
+}
+
+/**
  * Get unified Sierra Leone tech topics:
  * - Always removes stories that have already been published on the blog.
  * - On live refresh (without query) or topic search, prioritizes live fetched news and
@@ -1324,24 +1500,28 @@ export async function getSierraLeoneTechNews(options: {
   const { query, category, forceLive = false, includeCurated } = options;
   const trimmedQuery = query?.trim();
 
-  const [liveItemsResult, publishedPostsResult] = await Promise.allSettled([
+  const [liveItemsResult, officialItemsResult, publishedPostsResult] = await Promise.allSettled([
     fetchLiveGoogleNewsSL(trimmedQuery, Boolean(forceLive || trimmedQuery)),
+    fetchLiveOfficialSlAgencies(trimmedQuery),
     fetchPublishedBlogPosts(),
   ]);
 
   const liveItems = liveItemsResult.status === 'fulfilled' ? liveItemsResult.value : [];
+  const officialItems = officialItemsResult.status === 'fulfilled' ? officialItemsResult.value : [];
   const publishedPosts = publishedPostsResult.status === 'fulfilled' ? publishedPostsResult.value : [];
+
+  const mergedLive = [...liveItems, ...officialItems];
 
   // Keep curated topics for initial default view or explicit curated browsing;
   // when clicking "Refresh Live News" with no search term, scan live stories cleanly.
   const shouldIncludeCurated =
     includeCurated !== undefined ? includeCurated : !forceLive || Boolean(trimmedQuery);
 
-  const liveWithPhotos = liveItems.filter((item) => item.sourceImages && item.sourceImages.length > 0);
-  const liveWithoutPhotos = liveItems.filter((item) => !item.sourceImages || item.sourceImages.length === 0);
+  const liveWithPhotos = mergedLive.filter((item) => item.sourceImages && item.sourceImages.length > 0);
+  const liveWithoutPhotos = mergedLive.filter((item) => !item.sourceImages || item.sourceImages.length === 0);
 
   const combined = shouldIncludeCurated
-    ? [...liveWithPhotos, ...liveWithoutPhotos, ...CURATED_SL_TECH_TOPICS]
+    ? [...liveWithPhotos, ...CURATED_SL_TECH_TOPICS, ...liveWithoutPhotos]
     : [...liveWithPhotos, ...liveWithoutPhotos];
 
   // Deduplicate within candidate batch
