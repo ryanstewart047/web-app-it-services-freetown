@@ -1,11 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
-import { sendEmail } from '@/lib/email'
+import { createPooledEmailSender, hasEmailDeliveryConfigured } from '@/lib/email'
 import { canRunProtectedAutomation } from '@/lib/server/admin-session'
 import { generateNewsletterIssue } from '@/lib/server/email-ai-generator'
 
 export const dynamic = 'force-dynamic';
+export const runtime = 'nodejs';
 export const maxDuration = 60; // Extend Vercel timeout to 60s for AI and email processing
+
+const WEEKLY_COOLDOWN_MS = 1000 * 60 * 60 * 24 * 6; // Prevent duplicate automated runs within 6 days
 
 const DEFAULT_TOPICS = [
   "5 Essential Tips to Keep Your Laptop from Overheating in Freetown's Heat",
@@ -27,15 +30,16 @@ export async function POST(request: NextRequest) {
 }
 
 async function handleNewsletterCron(request: NextRequest) {
-  // 1. Authorization check
   const isManual = request.nextUrl.searchParams.get('manual') === 'true'
+  const isForce = request.nextUrl.searchParams.get('force') === 'true'
+  const startedAt = Date.now()
 
   if (!canRunProtectedAutomation(request)) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
 
   try {
-    // 2. Fetch or initialize settings
+    // 1. Fetch or initialize settings
     let settings = await prisma.weeklyNewsletterSettings.findUnique({
       where: { id: 'active' }
     })
@@ -51,60 +55,76 @@ async function handleNewsletterCron(request: NextRequest) {
     }
 
     if (!settings.enabled && !isManual) {
-      return NextResponse.json({ message: 'Weekly automated newsletter is disabled. Enable it in Settings to run automatically, or use the Manual Blast button to send now.' })
-    }
-
-    // Check SMTP is configured
-    const smtpUser = process.env.SMTP_USER
-    const smtpPass = process.env.SMTP_PASS
-    if (!smtpUser || smtpUser === 'your-email@gmail.com' || !smtpPass) {
       return NextResponse.json({
         success: false,
-        error: 'Email service is not configured. Add SMTP_USER and SMTP_PASS to your Vercel environment variables, then redeploy.'
+        skipped: true,
+        message: 'Weekly automated newsletter is disabled. Enable it in Settings to run automatically, or use Manual Blast to send now.'
+      })
+    }
+
+    // Prevent accidental duplicate blasts when both cron and catch-up triggers fire in the same week
+    if (!isManual && !isForce && settings.lastSentAt) {
+      const elapsedMs = Date.now() - new Date(settings.lastSentAt).getTime()
+      if (elapsedMs < WEEKLY_COOLDOWN_MS) {
+        return NextResponse.json({
+          success: true,
+          skipped: true,
+          lastSentAt: settings.lastSentAt,
+          message: 'Weekly newsletter already sent recently within the last 6 days.'
+        })
+      }
+    }
+
+    // 2. Check SMTP or Resend delivery configuration
+    if (!hasEmailDeliveryConfigured()) {
+      const errMsg = 'Email service is not configured. Add SMTP_USER/SMTP_PASS or RESEND_API_KEY in Vercel environment variables.'
+      await prisma.weeklyNewsletterLog.create({
+        data: {
+          status: 'failed',
+          topic: 'Configuration Error',
+          subject: 'Email Delivery Not Configured',
+          recipients: 0,
+          error: errMsg,
+        }
+      }).catch(() => {})
+
+      return NextResponse.json({
+        success: false,
+        error: errMsg
       }, { status: 503 })
     }
 
-    // Parse topics
+    // 3. Topic selection via LRU rotation
     const topics = Array.isArray(settings.topics)
-      ? (settings.topics as string[])
+      ? (settings.topics as string[]).filter((t) => typeof t === 'string' && t.trim().length > 0)
       : DEFAULT_TOPICS
 
     if (topics.length === 0) {
-      return NextResponse.json({ error: 'No newsletter topics configured.' }, { status: 400 })
+      return NextResponse.json({ success: false, error: 'No newsletter topics configured.' }, { status: 400 })
     }
 
-    // 3. Smart Topic Rotation (LRU algorithm)
-    // Fetch recent successful logs to avoid repeating topics
     const recentLogs = await prisma.weeklyNewsletterLog.findMany({
       where: { status: 'success' },
       orderBy: { createdAt: 'desc' },
-      take: topics.length - 1 // Leave at least one topic choice
+      take: Math.max(1, topics.length - 1)
     })
 
     const recentlySentTopics = recentLogs.map(log => log.topic)
-    
-    // Filter out topics sent recently
     let availableTopics = topics.filter(topic => !recentlySentTopics.includes(topic))
-    
-    // If all topics have been cycled through, reset pool to all topics
     if (availableTopics.length === 0) {
       availableTopics = topics
     }
-
-    // Pick the first available topic (or random from available)
     const selectedTopic = availableTopics[0]
 
-    console.log(`[Weekly Newsletter] Selected Topic: "${selectedTopic}"`)
+    console.log(`[Weekly Newsletter] Selected Topic: "${selectedTopic}" (manual=${isManual})`)
 
-    // 4. Generate newsletter content using AI (with multi-provider & template fallback)
+    // 4. Generate newsletter content
     const { subject, content } = await generateNewsletterIssue(selectedTopic)
+    const appBaseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://www.itservicesfreetown.com'
 
-    // Clean, professional HTML content without AI image banner
-    const finalContent = content
-
-    // 5. Fetch subscribed newsletter recipients
+    // 5. Fetch active newsletter subscribers
     const subscribers = await prisma.emailLead.findMany({
-      where: { 
+      where: {
         source: 'newsletter',
         deliveryFailed: false
       }
@@ -112,17 +132,19 @@ async function handleNewsletterCron(request: NextRequest) {
 
     if (subscribers.length === 0) {
       console.log('[Weekly Newsletter] No active subscribers found.')
-      
-      // Log as success but with 0 recipients
       await prisma.weeklyNewsletterLog.create({
         data: {
           status: 'success',
           topic: selectedTopic,
-          subject: subject,
+          subject,
           imageUrl: null,
           recipients: 0,
-          notes: 'No subscribers found'
-        } as any // Use as any to prevent strict type errors before prisma client is re-generated
+        }
+      })
+
+      await prisma.weeklyNewsletterSettings.update({
+        where: { id: 'active' },
+        data: { lastSentAt: new Date() }
       })
 
       return NextResponse.json({
@@ -133,113 +155,141 @@ async function handleNewsletterCron(request: NextRequest) {
       })
     }
 
-    console.log(`[Weekly Newsletter] Blasting to ${subscribers.length} subscribers...`)
+    console.log(`[Weekly Newsletter] Sending via pooled sender to ${subscribers.length} subscriber(s)...`)
 
-    // 7. Sequential send emails with small delay to avoid SMTP rate limits
-    const sendResults: boolean[] = []
-    const prefix = settings?.subjectPrefix || ''
+    // 6. Send via pooled SMTP connection (or Resend) cleanly within Vercel 60s budget
+    const mailer = createPooledEmailSender()
+    const prefix = settings.subjectPrefix || ''
+    const fullSubject = prefix && !subject.startsWith(prefix) ? `${prefix}${subject}` : subject
 
-    for (let i = 0; i < subscribers.length; i++) {
-      const sub = subscribers[i]
-      try {
-        const result = await sendEmail({
-          to: sub.email,
-          subject: `${prefix}${subject}`,
-          html: `
-            <!DOCTYPE html>
-            <html>
-            <head>
-              <style>
-                body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; line-height: 1.6; color: #333; margin: 0; padding: 0; background-color: #f4f4f5; }
-                .container { max-width: 600px; margin: 20px auto; padding: 30px; background-color: #ffffff; border-radius: 24px; box-shadow: 0 4px 20px rgba(0,0,0,0.05); }
-                .footer { margin-top: 40px; padding-top: 20px; border-top: 1px solid #e4e4e7; font-size: 11px; color: #71717a; text-align: center; line-height: 1.5; }
-                .footer a { color: #2563eb; text-decoration: none; font-weight: bold; }
-                .footer a:hover { text-decoration: underline; }
-                h1 { color: #0f172a; font-size: 24px; font-weight: 800; margin-bottom: 20px; }
-                p { margin-bottom: 16px; font-size: 15px; color: #334155; }
-                ul, ol { margin-bottom: 20px; padding-left: 20px; color: #334155; }
-                li { margin-bottom: 8px; font-size: 15px; }
-              </style>
-            </head>
-            <body>
-              <div class="container">
-                <div class="main-content">
-                  ${finalContent}
-                </div>
-                <div class="footer">
-                  <div style="margin-bottom: 20px; padding-bottom: 20px; border-bottom: 1px solid #e4e4e7;">
-                    <p style="font-size: 14px; margin-bottom: 10px; font-weight: bold; color: #0f172a;">Quick Links:</p>
-                    <p style="font-size: 13px;">
-                      <a href="${process.env.NEXT_PUBLIC_APP_URL || 'https://www.itservicesfreetown.com'}" style="margin: 0 10px;">Homepage</a> |
-                      <a href="${process.env.NEXT_PUBLIC_APP_URL || 'https://www.itservicesfreetown.com'}/marketplace" style="margin: 0 10px;">Shop Products</a> |
-                      <a href="${process.env.NEXT_PUBLIC_APP_URL || 'https://www.itservicesfreetown.com'}/book-appointment" style="margin: 0 10px;">Book a Repair</a> |
-                      <a href="${process.env.NEXT_PUBLIC_APP_URL || 'https://www.itservicesfreetown.com'}/chat" style="margin: 0 10px;">Live Chat</a> |
-                      <a href="https://wa.me/23233399391" style="margin: 0 10px;">WhatsApp Support</a>
-                    </p>
-                  </div>
-                  <p><strong><a href="https://www.itservicesfreetown.com" style="color: #333;">BridgeTech IT Services</a></strong><br>#1 Regent Highway, Jui Junction | Freetown, Sierra Leone</p>
-                  <p style="font-size: 10px; color: #9ca3af; margin-top: 15px;">You received this email because you subscribed to our weekly newsletter.</p>
-                  <p style="font-size: 10px; color: #9ca3af;">
-                    <a href="${process.env.NEXT_PUBLIC_APP_URL || 'https://www.itservicesfreetown.com'}/unsubscribe?email=${encodeURIComponent(sub.email)}" style="color: #9ca3af; font-weight: normal; text-decoration: underline;">Unsubscribe</a> | 
-                    <a href="${process.env.NEXT_PUBLIC_APP_URL || 'https://www.itservicesfreetown.com'}/privacy" style="color: #9ca3af; font-weight: normal; text-decoration: underline;">Privacy Policy</a>
-                  </p>
-                </div>
-              </div>
-            </body>
-            </html>
-          `
-        })
+    let successCount = 0
+    let failedCount = 0
+    let firstError = ''
+    let stoppedForTimeoutBudget = false
 
-        if (!result.success && result.isHardBounce) {
-          // Only mark true permanent bounces in database
-          console.warn(`[Weekly Newsletter] Hard bounce for ${sub.email}. Marking deliveryFailed.`)
-          await prisma.emailLead.update({
-            where: { id: sub.id },
-            data: { deliveryFailed: true }
-          }).catch(() => {})
+    try {
+      for (let i = 0; i < subscribers.length; i++) {
+        // Leave ~6s at the end to flush logs cleanly before Vercel 60s limit
+        if (Date.now() - startedAt > 50000) {
+          stoppedForTimeoutBudget = true
+          break
         }
 
-        sendResults.push(result.success)
-      } catch {
-        sendResults.push(false)
-      }
+        const sub = subscribers[i]
+        try {
+          const result = await mailer.send({
+            to: sub.email,
+            subject: fullSubject,
+            html: `
+              <!DOCTYPE html>
+              <html>
+              <head>
+                <style>
+                  body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; line-height: 1.6; color: #333; margin: 0; padding: 0; background-color: #f4f4f5; }
+                  .container { max-width: 600px; margin: 20px auto; padding: 30px; background-color: #ffffff; border-radius: 24px; box-shadow: 0 4px 20px rgba(0,0,0,0.05); }
+                  .footer { margin-top: 40px; padding-top: 20px; border-top: 1px solid #e4e4e7; font-size: 11px; color: #71717a; text-align: center; line-height: 1.5; }
+                  .footer a { color: #2563eb; text-decoration: none; font-weight: bold; }
+                  .footer a:hover { text-decoration: underline; }
+                  h1 { color: #0f172a; font-size: 24px; font-weight: 800; margin-bottom: 20px; }
+                  p { margin-bottom: 16px; font-size: 15px; color: #334155; }
+                  ul, ol { margin-bottom: 20px; padding-left: 20px; color: #334155; }
+                  li { margin-bottom: 8px; font-size: 15px; }
+                </style>
+              </head>
+              <body>
+                <div class="container">
+                  <div class="main-content">
+                    ${content}
+                  </div>
+                  <div class="footer">
+                    <div style="margin-bottom: 20px; padding-bottom: 20px; border-bottom: 1px solid #e4e4e7;">
+                      <p style="font-size: 14px; margin-bottom: 10px; font-weight: bold; color: #0f172a;">Quick Links:</p>
+                      <p style="font-size: 13px;">
+                        <a href="${appBaseUrl}" style="margin: 0 10px;">Homepage</a> |
+                        <a href="${appBaseUrl}/marketplace" style="margin: 0 10px;">Shop Products</a> |
+                        <a href="${appBaseUrl}/book-appointment" style="margin: 0 10px;">Book a Repair</a> |
+                        <a href="${appBaseUrl}/chat" style="margin: 0 10px;">Live Chat</a> |
+                        <a href="https://wa.me/23233399391" style="margin: 0 10px;">WhatsApp Support</a>
+                      </p>
+                    </div>
+                    <p><strong><a href="${appBaseUrl}" style="color: #333;">BridgeTech IT Services</a></strong><br>#1 Regent Highway, Jui Junction | Freetown, Sierra Leone</p>
+                    <p style="font-size: 10px; color: #9ca3af; margin-top: 15px;">You received this email because you subscribed to our weekly newsletter.</p>
+                    <p style="font-size: 10px; color: #9ca3af;">
+                      <a href="${appBaseUrl}/unsubscribe?email=${encodeURIComponent(sub.email)}" style="color: #9ca3af; font-weight: normal; text-decoration: underline;">Unsubscribe</a> |
+                      <a href="${appBaseUrl}/privacy" style="color: #9ca3af; font-weight: normal; text-decoration: underline;">Privacy Policy</a>
+                    </p>
+                  </div>
+                </div>
+              </body>
+              </html>
+            `
+          })
 
-      // 600ms delay between consecutive emails to prevent rate-limiting
-      if (i < subscribers.length - 1) {
-        await new Promise(resolve => setTimeout(resolve, 600))
+          if (result.success) {
+            successCount++
+          } else {
+            failedCount++
+            if (!firstError && result.error) firstError = result.error
+            if (result.isHardBounce) {
+              console.warn(`[Weekly Newsletter] Hard bounce for ${sub.email}. Marking deliveryFailed.`)
+              await prisma.emailLead.update({
+                where: { id: sub.id },
+                data: { deliveryFailed: true }
+              }).catch(() => {})
+            }
+          }
+        } catch (err: any) {
+          failedCount++
+          if (!firstError) firstError = err?.message || 'Unexpected send error'
+        }
       }
+    } finally {
+      mailer.close()
     }
 
-    const successCount = sendResults.filter(Boolean).length
+    const logStatus = successCount > 0 ? 'success' : 'failed'
+    const logError =
+      successCount === 0
+        ? (firstError || 'All newsletter sends failed')
+        : stoppedForTimeoutBudget
+          ? `Stopped near timeout limit (${successCount}/${subscribers.length} sent)`
+          : failedCount > 0
+            ? `${failedCount} recipient(s) failed (${firstError})`
+            : null
 
-    // 8. Update execution log & settings
     await prisma.weeklyNewsletterLog.create({
       data: {
-        status: 'success',
+        status: logStatus,
         topic: selectedTopic,
-        subject: subject,
+        subject,
         imageUrl: null,
-        recipients: successCount
+        recipients: successCount,
+        error: logError,
       }
     })
 
-    await prisma.weeklyNewsletterSettings.update({
-      where: { id: 'active' },
-      data: { lastSentAt: new Date() }
-    })
+    if (successCount > 0) {
+      await prisma.weeklyNewsletterSettings.update({
+        where: { id: 'active' },
+        data: { lastSentAt: new Date() }
+      })
+    }
 
-    return NextResponse.json({
-      success: true,
-      topic: selectedTopic,
-      subject: subject,
-      recipients: successCount,
-      totalSubscribers: subscribers.length
-    })
-
+    return NextResponse.json(
+      {
+        success: successCount > 0,
+        topic: selectedTopic,
+        subject: fullSubject,
+        recipients: successCount,
+        failedCount,
+        totalSubscribers: subscribers.length,
+        error: logStatus === 'failed' ? logError : undefined,
+      },
+      { status: logStatus === 'failed' ? 500 : 200 }
+    )
   } catch (error: any) {
     console.error('[Weekly Newsletter Cron Error]:', error)
-    
-    // Log failures
+
     try {
       await prisma.weeklyNewsletterLog.create({
         data: {
@@ -247,16 +297,14 @@ async function handleNewsletterCron(request: NextRequest) {
           topic: 'Automation Error',
           subject: 'Newsletter Generation Failed',
           recipients: 0,
-          error: error.message || 'Unknown automation error'
+          error: error?.message || 'Unknown automation error'
         }
       })
-    } catch (logErr) {
-      console.error('Failed to log weekly newsletter error:', logErr)
-    }
+    } catch {}
 
     return NextResponse.json({
       success: false,
-      error: error.message || 'Internal server error'
+      error: error?.message || 'Unknown automation error'
     }, { status: 500 })
   }
 }

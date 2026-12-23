@@ -23,6 +23,7 @@ interface NewsletterSettings {
   subjectPrefix: string
   topics: string[]
   lastSentAt: string | null
+  newsletterSubscribersCount?: number
 }
 
 interface NewsletterLog {
@@ -102,6 +103,9 @@ export default function EmailMarketingPage() {
   const [isRawHtmlMode, setIsRawHtmlMode] = useState(false)
   const [searchTerm, setSearchTerm] = useState('')
   const [isConfigured, setIsConfigured] = useState<boolean | null>(null)
+  const [emailProvider, setEmailProvider] = useState<string | null>(null)
+  const [cronSecretConfigured, setCronSecretConfigured] = useState<boolean | null>(null)
+  const [nowTs] = useState(() => Date.now())
   const [recipientPage, setRecipientPage] = useState(1)
   const RECIPIENTS_PER_PAGE = 20
 
@@ -147,6 +151,15 @@ export default function EmailMarketingPage() {
     lead.source.toLowerCase().includes(searchTerm.toLowerCase())
   )
 
+  const activeNewsletterSubscribers =
+    newsletterSettings?.newsletterSubscribersCount ??
+    leads.filter(l => l.source === 'newsletter' && !l.deliveryFailed).length
+  const lastSentTimestamp = newsletterSettings?.lastSentAt ? Date.parse(newsletterSettings.lastSentAt) : null
+  const isWeeklyOverdue = Boolean(
+    newsletterSettings?.enabled &&
+    (!lastSentTimestamp || Number.isNaN(lastSentTimestamp) || nowTs - lastSentTimestamp > 7 * 24 * 60 * 60 * 1000)
+  )
+
   // Track cursor position whenever it changes
   const handleSelectionChange = (range: any) => {
     if (range) {
@@ -159,6 +172,8 @@ export default function EmailMarketingPage() {
       const res = await fetch('/api/admin/email-marketing/config-check')
       const data = await res.json()
       setIsConfigured(data.configured)
+      setEmailProvider(data.provider || null)
+      setCronSecretConfigured(typeof data.cronSecretConfigured === 'boolean' ? data.cronSecretConfigured : null)
     } catch (e) {
       setIsConfigured(false)
     }
@@ -241,18 +256,24 @@ export default function EmailMarketingPage() {
   }
 
   const sendManualBlast = async () => {
-    if (!confirm('🚨 WARNING: This will immediately send the newsletter to ALL active subscribers. Make sure you have reviewed the email in the editor above before proceeding. Are you sure?')) return
+    if (!confirm(`🚨 WARNING: This will immediately send the AI weekly newsletter to ${activeNewsletterSubscribers} active newsletter subscriber(s). Are you sure?`)) return
     
     setSendingManualBlast(true)
     try {
       const res = await fetch('/api/cron/weekly-newsletter?manual=true')
-      
-      if (res.ok) {
-        alert('✅ Manual Blast successfully completed!')
-        fetchNewsletterLogs()
+      const data = await res.json().catch(() => ({}))
+
+      if (res.ok && data.success) {
+        await Promise.all([fetchNewsletterLogs(), fetchNewsletterSettings()])
+        if (data.skipped) {
+          alert(`ℹ️ Newsletter run skipped: ${data.reason || data.message || 'Check subscriber list or status.'}`)
+        } else {
+          const failedNote = data.failedCount ? `\nFailed deliveries: ${data.failedCount}` : ''
+          alert(`✅ Weekly newsletter sent!\n\nTopic: ${data.topic || 'Auto'}\nDelivered: ${data.recipients ?? 0} of ${data.totalSubscribers ?? data.recipients ?? 0} subscribers${failedNote}`)
+        }
       } else {
-        const data = await res.json().catch(() => ({}))
-        alert('❌ Failed to trigger manual blast: ' + (data.error || 'Unknown error'))
+        await fetchNewsletterLogs()
+        alert('❌ Failed to trigger manual blast: ' + (data.error || data.message || 'Unknown error'))
       }
     } catch (e) {
       alert('❌ Error sending manual blast.')
@@ -1556,9 +1577,16 @@ export default function EmailMarketingPage() {
             </div>
             <div className="flex items-center gap-3">
               {newsletterSettings && (
-                <span className={`rounded-full px-3 py-1 text-xs font-black ${newsletterSettings.enabled ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-500'}`}>
-                  {newsletterSettings.enabled ? '● Active' : '○ Inactive'}
-                </span>
+                <div className="flex items-center gap-2">
+                  <span className={`rounded-full px-3 py-1 text-xs font-black ${newsletterSettings.enabled ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-500'}`}>
+                    {newsletterSettings.enabled ? '● Active' : '○ Inactive'}
+                  </span>
+                  {isWeeklyOverdue && (
+                    <span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-black text-amber-800">
+                      ⚠ Overdue
+                    </span>
+                  )}
+                </div>
               )}
               {showNewsletterPanel ? <ChevronUp className="h-5 w-5 text-slate-400" /> : <ChevronDown className="h-5 w-5 text-slate-400" />}
             </div>
@@ -1569,22 +1597,55 @@ export default function EmailMarketingPage() {
 
               {/* Enable/Disable toggle */}
               {newsletterSettings && (
-                <div className="flex items-center justify-between rounded-2xl border border-slate-100 bg-slate-50 p-5">
-                  <div>
-                    <p className="font-black text-slate-800">Enable Automated Weekly Send</p>
-                    <p className="text-sm text-slate-500 mt-0.5">When enabled, the system automatically sends every Monday at 9:00 AM.</p>
-                    {newsletterSettings.lastSentAt && (
-                      <p className="mt-1 text-xs text-slate-400">Last sent: {new Date(newsletterSettings.lastSentAt).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}</p>
-                    )}
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between rounded-2xl border border-slate-100 bg-slate-50 p-5">
+                    <div>
+                      <p className="font-black text-slate-800">Enable Automated Weekly Send</p>
+                      <p className="text-sm text-slate-500 mt-0.5">When enabled, the system automatically sends every Monday at 9:00 AM UTC to {activeNewsletterSubscribers} active newsletter subscribers.</p>
+                      {newsletterSettings.lastSentAt ? (
+                        <p className="mt-1 text-xs text-slate-400">Last sent: {new Date(newsletterSettings.lastSentAt).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}</p>
+                      ) : (
+                        <p className="mt-1 text-xs text-amber-600 font-semibold">No automated send recorded yet.</p>
+                      )}
+                      <div className="mt-2 flex flex-wrap gap-2 text-[11px] font-bold">
+                        <span className={`rounded-lg px-2.5 py-1 ${isConfigured ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-700'}`}>
+                          Provider: {emailProvider || (isConfigured ? 'Configured' : 'Not Configured')}
+                        </span>
+                        <span className="rounded-lg bg-slate-200/70 px-2.5 py-1 text-slate-700">
+                          Subscribers: {activeNewsletterSubscribers}
+                        </span>
+                        <span className="rounded-lg bg-slate-200/70 px-2.5 py-1 text-slate-700">
+                          Cron Auth: {cronSecretConfigured === null ? 'Checking...' : cronSecretConfigured ? 'CRON_SECRET set' : 'Vercel User-Agent fallback'}
+                        </span>
+                      </div>
+                    </div>
+                    <button
+                      onClick={() => setNewsletterSettings(prev => prev ? { ...prev, enabled: !prev.enabled } : prev)}
+                      className="flex-shrink-0"
+                    >
+                      {newsletterSettings.enabled
+                        ? <ToggleRight className="h-10 w-10 text-emerald-500" />
+                        : <ToggleLeft className="h-10 w-10 text-slate-300" />}
+                    </button>
                   </div>
-                  <button
-                    onClick={() => setNewsletterSettings(prev => prev ? { ...prev, enabled: !prev.enabled } : prev)}
-                    className="flex-shrink-0"
-                  >
-                    {newsletterSettings.enabled
-                      ? <ToggleRight className="h-10 w-10 text-emerald-500" />
-                      : <ToggleLeft className="h-10 w-10 text-slate-300" />}
-                  </button>
+
+                  {isWeeklyOverdue && (
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-900">
+                      <div className="space-y-1">
+                        <p className="font-black text-amber-950">⚠ Weekly schedule is overdue (more than 7 days since last send)</p>
+                        <p className="text-amber-800">
+                          Verify in Vercel → Settings → Cron Jobs that <code className="rounded bg-amber-100 px-1 py-0.5 font-mono">/api/cron/weekly-newsletter</code> is active (note: Vercel Hobby plans only run up to 2 cron jobs per project; you have 3 configured). Remember to click <strong>Save Settings</strong> if you toggled it.
+                        </p>
+                      </div>
+                      <button
+                        onClick={sendManualBlast}
+                        disabled={sendingManualBlast || activeNewsletterSubscribers === 0}
+                        className="shrink-0 rounded-xl bg-amber-600 px-4 py-2 font-black text-white hover:bg-amber-700 disabled:opacity-50 transition"
+                      >
+                        {sendingManualBlast ? 'Sending...' : 'Send Weekly Issue Now'}
+                      </button>
+                    </div>
+                  )}
                 </div>
               )}
 

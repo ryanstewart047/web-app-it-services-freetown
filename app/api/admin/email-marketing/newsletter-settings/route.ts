@@ -37,7 +37,17 @@ export async function GET(request: NextRequest) {
       })
     }
 
-    return NextResponse.json(settings)
+    const newsletterSubscribersCount = await prisma.emailLead.count({
+      where: {
+        source: 'newsletter',
+        deliveryFailed: false
+      }
+    })
+
+    return NextResponse.json({
+      ...settings,
+      newsletterSubscribersCount
+    })
   } catch (error: any) {
     console.error('[Newsletter Settings GET Error]:', error)
     return NextResponse.json({ error: error.message || 'Internal Server Error' }, { status: 500 })
@@ -71,7 +81,17 @@ export async function POST(request: NextRequest) {
       }
     })
 
-    return NextResponse.json(settings)
+    const newsletterSubscribersCount = await prisma.emailLead.count({
+      where: {
+        source: 'newsletter',
+        deliveryFailed: false
+      }
+    })
+
+    return NextResponse.json({
+      ...settings,
+      newsletterSubscribersCount
+    })
   } catch (error: any) {
     console.error('[Newsletter Settings POST Error]:', error)
     return NextResponse.json({ error: error.message || 'Internal Server Error' }, { status: 500 })

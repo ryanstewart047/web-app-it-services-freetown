@@ -1,9 +1,19 @@
+import crypto from 'crypto';
 import { NextRequest } from 'next/server';
 
 // Server-side issued admin tokens registry
 const issuedTokens = new Map<string, number>(); // token -> expiry timestamp
 // Revoked tokens (for explicit logout tracking within this instance)
 const revokedTokens = new Set<string>();
+
+function safeCompare(value: string, expected: string): boolean {
+  const valueBuffer = Buffer.from(value);
+  const expectedBuffer = Buffer.from(expected);
+  if (valueBuffer.length !== expectedBuffer.length) {
+    return false;
+  }
+  return crypto.timingSafeEqual(valueBuffer, expectedBuffer);
+}
 
 export function cleanupExpiredTokens() {
   const now = Date.now();
@@ -54,16 +64,48 @@ export function hasAdminSession(request: NextRequest): boolean {
 }
 
 /**
- * Checks if the request is authorized for protected automation/cron tasks (via CRON_SECRET header or valid admin session)
+ * Checks Bearer / ?secret= against CRON_SECRET when configured.
+ */
+export function hasCronSecret(request: NextRequest): boolean {
+  const cronSecret = process.env.CRON_SECRET;
+  if (!cronSecret) {
+    return false;
+  }
+  const authHeader = request.headers.get('authorization') || '';
+  const bearerToken = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+  const queryToken = request.nextUrl?.searchParams?.get('secret') || '';
+
+  return (
+    (bearerToken.length > 0 && safeCompare(bearerToken, cronSecret)) ||
+    (queryToken.length > 0 && safeCompare(queryToken, cronSecret))
+  );
+}
+
+/**
+ * Vercel Cron invokes scheduled endpoints with `User-Agent: vercel-cron/1.0` and `x-vercel-cron: 1`.
+ * Only accepts that signal when `CRON_SECRET` is not configured, OR alongside a valid `CRON_SECRET`.
+ */
+export function hasVercelCronTrigger(request: NextRequest): boolean {
+  const ua = request.headers.get('user-agent') || '';
+  const vercelCronHeader = request.headers.get('x-vercel-cron');
+  return ua === 'vercel-cron/1.0' || vercelCronHeader === '1';
+}
+
+/**
+ * Checks if the request is authorized for protected automation/cron tasks:
+ * - Active admin session cookie (manual triggers from the Admin UI)
+ * - Matching CRON_SECRET (Bearer header or ?secret=)
+ * - Official Vercel Cron request (`vercel-cron/1.0` / `x-vercel-cron: 1`) when CRON_SECRET is unset
  */
 export function canRunProtectedAutomation(request: NextRequest): boolean {
-  const cronSecret = process.env.CRON_SECRET;
-  const authHeader = request.headers.get('authorization');
-  
-  if (cronSecret && authHeader === `Bearer ${cronSecret}`) {
+  if (hasAdminSession(request)) {
     return true;
   }
-
-  // Fallback to active admin session
-  return hasAdminSession(request);
+  if (hasCronSecret(request)) {
+    return true;
+  }
+  if (!process.env.CRON_SECRET && hasVercelCronTrigger(request)) {
+    return true;
+  }
+  return false;
 }

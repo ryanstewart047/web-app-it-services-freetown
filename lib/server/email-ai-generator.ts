@@ -275,10 +275,11 @@ async function callGroq(messages: Array<{ role: string; content: string }>): Pro
   const models = await getActiveGroqModels(apiKey);
   let lastError: any = null;
 
-  for (const model of models.slice(0, 4)) {
+  for (const model of models.slice(0, 2)) {
     try {
       const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
         method: 'POST',
+        signal: AbortSignal.timeout(8000),
         headers: {
           'Authorization': `Bearer ${apiKey}`,
           'Content-Type': 'application/json',
@@ -317,7 +318,7 @@ async function callGemini(prompt: string): Promise<any> {
   const apiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_AI_KEY || process.env.GOOGLE_API_KEY;
   if (!apiKey) throw new Error('Gemini API key is not defined');
 
-  const models = ['gemini-2.5-flash-lite', 'gemini-flash-latest', 'gemini-2.5-pro', 'gemini-1.5-flash'];
+  const models = ['gemini-2.5-flash-lite', 'gemini-flash-latest'];
   let lastError: any = null;
 
   for (const model of models) {
@@ -325,6 +326,7 @@ async function callGemini(prompt: string): Promise<any> {
       const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
       const response = await fetch(url, {
         method: 'POST',
+        signal: AbortSignal.timeout(8000),
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           contents: [{ parts: [{ text: prompt }] }],
@@ -365,6 +367,7 @@ async function callOpenAI(messages: Array<{ role: string; content: string }>): P
     try {
       const response = await fetch('https://api.openai.com/v1/chat/completions', {
         method: 'POST',
+        signal: AbortSignal.timeout(8000),
         headers: {
           'Authorization': `Bearer ${apiKey}`,
           'Content-Type': 'application/json',

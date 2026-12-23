@@ -74,7 +74,7 @@ export function isPermanentBounce(error: any): boolean {
   return false
 }
 
-function getTransporter() {
+function getTransporter(pooled = false) {
   const host = process.env.SMTP_HOST || 'smtp.gmail.com'
   const port = parseInt(process.env.SMTP_PORT || '587', 10)
   const isSecure = port === 465
@@ -83,6 +83,15 @@ function getTransporter() {
     host,
     port,
     secure: isSecure,
+    ...(pooled
+      ? {
+          pool: true,
+          maxConnections: 3,
+          maxMessages: 100,
+          rateDelta: 1000,
+          rateLimit: 5,
+        }
+      : {}),
     auth: {
       user: process.env.SMTP_USER,
       pass: process.env.SMTP_PASS,
@@ -94,6 +103,64 @@ function getTransporter() {
     greetingTimeout: 10000,
     socketTimeout: 15000,
   })
+}
+
+export function hasEmailDeliveryConfigured(): boolean {
+  const smtpUser = process.env.SMTP_USER
+  const smtpPass = process.env.SMTP_PASS
+  const hasSmtp = Boolean(smtpUser && smtpUser !== 'your-email@gmail.com' && smtpPass)
+  const hasResend = Boolean(process.env.RESEND_API_KEY)
+  return hasSmtp || hasResend
+}
+
+/**
+ * Reuses a single pooled SMTP transport for batch newsletter delivery so multi-recipient sends
+ * finish quickly inside Vercel's 60s limit instead of reopening TLS connections for every email.
+ */
+export function createPooledEmailSender() {
+  const smtpUser = process.env.SMTP_USER
+  const smtpPass = process.env.SMTP_PASS
+  const hasSmtp = Boolean(smtpUser && smtpUser !== 'your-email@gmail.com' && smtpPass)
+
+  if (!hasSmtp) {
+    return {
+      send: (data: EmailData) => sendEmail(data),
+      close: () => {},
+    }
+  }
+
+  const transporter = getTransporter(true)
+  let fromAddress = process.env.EMAIL_FROM || process.env.FROM_EMAIL || smtpUser || ''
+  if (fromAddress && !fromAddress.includes('<')) {
+    fromAddress = `"BridgeTech IT Services" <${fromAddress}>`
+  }
+
+  return {
+    send: async ({ to, subject, html, text }: EmailData): Promise<SendEmailResult> => {
+      try {
+        const result = await transporter.sendMail({
+          from: fromAddress,
+          to,
+          subject,
+          html,
+          text,
+        })
+        return { success: true, messageId: result.messageId }
+      } catch (error: any) {
+        console.error('[Email Batch] Sending failed to', to, ':', error?.message || error)
+        return {
+          success: false,
+          error: error?.message || 'Sending failed',
+          isHardBounce: isPermanentBounce(error),
+        }
+      }
+    },
+    close: () => {
+      try {
+        transporter.close()
+      } catch {}
+    },
+  }
 }
 
 export async function sendEmail({ to, subject, html, text }: EmailData): Promise<SendEmailResult> {
