@@ -72,11 +72,13 @@ export const metadata: Metadata = {
     'network unlocking',
     'phone unlocking Freetown',
     
-    // Owner-verified account recovery services
+    // Owner-verified account recovery services & Android security apps
     'Apple ID account recovery support',
     'Android Factory Reset Protection help',
     'Google account recovery support',
     'verified device ownership unlock',
+    'SimGuard APK download',
+    'SIM card change alert app Android',
     ...FRP_MOBILE_SEO_KEYWORDS,
     
     // General services

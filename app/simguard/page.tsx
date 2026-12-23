@@ -3,28 +3,21 @@ import Image from 'next/image'
 import DownloadCount from './DownloadCount'
 import ReleaseDownloadButton from './ReleaseDownloadButton'
 import VideoActions from './VideoActions'
-import { simGuardReleases } from './releases'
+import { latestSimGuardRelease, simGuardReleases } from './releases'
+import { SIMGUARD_APK_SEO_KEYWORDS } from '@/lib/seo-keywords'
 import { ArrowLeftRight, Check, Info, Mail, MailCheck, Send, ShieldCheck, Smartphone } from 'lucide-react'
 
 const siteUrl = 'https://www.itservicesfreetown.com'
 const pageUrl = `${siteUrl}/simguard`
 const shareImageUrl = `${pageUrl}/opengraph-image?v=2`
-const pageTitle = 'SimGuard: SIM Card Change Alerts for Android'
+const pageTitle = 'SimGuard APK Download — SIM Card Change Alert App for Android'
 const pageDescription =
-  'Download SimGuard, an Android SIM card change alert app. Get an email when Android detects a SIM removal or subscription change, with optional recent location details.'
+  'Download SimGuard APK (v0.3.0) for Android 8.0+. Get instant email alerts when Android detects a SIM card removal, SIM swap, or subscription change, with optional location fix details.'
 
 export const metadata: Metadata = {
   title: pageTitle,
   description: pageDescription,
-  keywords: [
-    'SIM change alert app Android',
-    'SIM card change email alert',
-    'SIM card removal alert Android',
-    'SIM swap email notification',
-    'Android SIM monitoring app',
-    'SimGuard APK download',
-    'SIM swap notification app',
-  ],
+  keywords: [...SIMGUARD_APK_SEO_KEYWORDS],
   alternates: {
     canonical: pageUrl,
   },
@@ -39,7 +32,7 @@ export const metadata: Metadata = {
         url: shareImageUrl,
         width: 1200,
         height: 630,
-        alt: 'SimGuard Android SIM change alert app',
+        alt: 'SimGuard APK Android SIM card change alert app',
       },
     ],
   },
@@ -97,23 +90,66 @@ const softwareApplicationJsonLd = {
   '@context': 'https://schema.org',
   '@type': 'SoftwareApplication',
   name: 'SimGuard',
+  alternateName: ['SimGuard APK', 'SimGuard SIM Change Alert App'],
   applicationCategory: 'SecurityApplication',
   operatingSystem: 'Android 8.0 and later',
+  softwareVersion: latestSimGuardRelease.version,
+  datePublished: '2026-12-09',
+  fileFormat: 'application/vnd.android.package-archive',
+  fileSize: '3.7MB',
+  keywords: SIMGUARD_APK_SEO_KEYWORDS.join(', '),
   description: pageDescription,
   url: pageUrl,
   downloadUrl: `${siteUrl}/api/simguard/download`,
+  installUrl: pageUrl,
   image: `${siteUrl}/downloads/SimGuard-logo.svg`,
+  publisher: {
+    '@type': 'Organization',
+    name: 'BridgeTech IT Services',
+    url: siteUrl,
+  },
   offers: {
     '@type': 'Offer',
     price: '0',
     priceCurrency: 'USD',
   },
   featureList: [
-    'Email alerts for active SIM subscription changes',
-    'Manual test email',
+    'Email alerts for active SIM card removal or subscription changes',
+    'Manual test email verification',
     'Optional location fix with reported accuracy and capture time',
     'Google Find Hub link for owner-controlled device security',
-    'Android app installation guide',
+    'Direct Android APK installation guide',
+  ],
+}
+
+const faqJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: [
+    {
+      '@type': 'Question',
+      name: 'Can SimGuard email me when a SIM card is removed or replaced?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'After setup, SimGuard compares Android’s reported active SIM subscriptions with your saved baseline. When Android reports a change, it queues an email alert. Device and Android restrictions can affect which changes are reported.',
+      },
+    },
+    {
+      '@type': 'Question',
+      name: 'Does a SIM change alert wait for GPS?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'No. SimGuard sends the SIM-change report without waiting for a fresh location fix. If location sharing is enabled, the report can include an available recent location; network availability and Android background scheduling can still affect email delivery time.',
+      },
+    },
+    {
+      '@type': 'Question',
+      name: 'Will SimGuard work with every SIM card or phone?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'SimGuard requires Android 8.0 or later and the phone’s SIM and permission APIs. Carrier and device software may limit SIM details or notifications. It is designed for a phone you own or have permission to monitor.',
+      },
+    },
   ],
 }
 
@@ -372,12 +408,15 @@ export default function SimGuardDownloadPage() {
                   return (
                     <tr key={release.id} className={isLatest ? 'bg-teal-50/60' : 'bg-white'}>
                       <th scope="row" className="px-5 py-5 font-semibold text-slate-900">
-                        <span>Version {release.version}</span>
-                        {isLatest && (
-                          <span className="ml-2 inline-flex rounded-full bg-teal-100 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide text-teal-800">
-                            Latest
-                          </span>
-                        )}
+                        <div>
+                          <span>Version {release.version}</span>
+                          {isLatest && (
+                            <span className="ml-2 inline-flex rounded-full bg-teal-100 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide text-teal-800">
+                              Latest
+                            </span>
+                          )}
+                        </div>
+                        <p className="mt-1 font-mono text-xs font-normal text-slate-500">{release.filename}</p>
                       </th>
                       <td className="px-5 py-5 text-sm text-slate-600">{release.releasedAt}</td>
                       <td className="max-w-md px-5 py-5 text-sm leading-6 text-slate-600">{release.notes}</td>
@@ -431,6 +470,10 @@ export default function SimGuardDownloadPage() {
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(softwareApplicationJsonLd) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }}
       />
     </main>
   )

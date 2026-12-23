@@ -12,3 +12,34 @@ export const FRP_MOBILE_SEO_KEYWORDS = [
   'mobile device troubleshooting Freetown',
   'Android software diagnostics Sierra Leone',
 ] as const;
+
+export const SIMGUARD_APK_SEO_KEYWORDS = [
+  // Exact brand & APK file queries (Google & Bing)
+  'SimGuard APK',
+  'SimGuard APK download',
+  'SimGuard v0.3.0 APK',
+  'SimGuard Android app',
+  'SimGuard app download',
+  'SimGuard APK free download',
+  'SimGuard BridgeTech IT Services',
+  'SimGuard Sierra Leone',
+  'SimGuard Freetown',
+
+  // Core SIM-change & anti-theft alert intent
+  'SIM change alert app Android',
+  'SIM change alert APK',
+  'SIM card change email alert',
+  'SIM card removal alert Android',
+  'SIM removal notification app APK',
+  'SIM swap notification app',
+  'SIM swap email alert Android',
+  'SIM replacement alert app',
+  'Android SIM monitoring app',
+  'email alert when SIM card is changed',
+  'lost phone SIM change alert Android',
+  'stolen phone SIM swap alert app',
+  'anti-theft SIM change alert APK',
+  'SIM subscription change detector Android',
+  'Android 8 SIM security alert APK',
+  'direct APK download SIM monitor Android',
+] as const;

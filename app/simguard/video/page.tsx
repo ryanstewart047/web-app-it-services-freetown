@@ -2,18 +2,20 @@ import type { Metadata } from 'next'
 import ReleaseDownloadButton from '../ReleaseDownloadButton'
 import VideoActions from '../VideoActions'
 import { latestSimGuardRelease } from '../releases'
+import { SIMGUARD_APK_SEO_KEYWORDS } from '@/lib/seo-keywords'
 
 const siteUrl = 'https://www.itservicesfreetown.com'
 const previewUrl = `${siteUrl}/simguard/video`
 const videoUrl = `${siteUrl}/downloads/simguard-explainer.mp4`
 const previewImageUrl = `${siteUrl}/downloads/simguard-sim-change-hero.jpg?v=1`
-const title = 'SimGuard Explainer Video | SIM Change Alerts for Android'
+const title = 'SimGuard APK Explainer Video | SIM Change Alerts for Android'
 const description =
-  'Watch and share the SimGuard animated explainer. See how the Android app alerts you when a SIM card is removed or changed.'
+  'Watch and share the SimGuard APK animated explainer. See how the Android SIM monitoring app emails you when a SIM card is removed or replaced.'
 
 export const metadata: Metadata = {
   title,
   description,
+  keywords: [...SIMGUARD_APK_SEO_KEYWORDS],
   alternates: { canonical: previewUrl },
   openGraph: {
     type: 'website',
@@ -35,8 +37,9 @@ export const metadata: Metadata = {
 const videoJsonLd = {
   '@context': 'https://schema.org',
   '@type': 'VideoObject',
-  name: 'SimGuard explainer video',
+  name: 'SimGuard APK explainer video',
   description,
+  keywords: SIMGUARD_APK_SEO_KEYWORDS.join(', '),
   thumbnailUrl: previewImageUrl,
   contentUrl: videoUrl,
   embedUrl: previewUrl,
