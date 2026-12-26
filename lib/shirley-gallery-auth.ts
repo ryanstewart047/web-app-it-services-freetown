@@ -6,8 +6,8 @@ import { getServerSigningSecret, safeCompareStrings } from '@/lib/server/securit
 const SHIRLEY_TOKEN_PREFIX = 'sh1'
 const DEFAULT_ADMIN_HASH = '8c6976e5b5410415bde908bd4dee15dfb167a9c873fc4bb8a81f6f2ab448a918'
 export const SHIRLEY_ADMIN_PASSWORD_HASH =
-  process.env.SHIRLEY_ADMIN_PASSWORD_HASH ||
-  process.env.ADMIN_PASSWORD_HASH ||
+  (process.env.SHIRLEY_ADMIN_PASSWORD_HASH || '').replace(/^SHIRLEY_ADMIN_PASSWORD_HASH=/, '').trim().toLowerCase() ||
+  (process.env.ADMIN_PASSWORD_HASH || '').replace(/^ADMIN_PASSWORD_HASH=/, '').trim().toLowerCase() ||
   DEFAULT_ADMIN_HASH
 
 export function hashShirleyAdminPassword(password: string) {

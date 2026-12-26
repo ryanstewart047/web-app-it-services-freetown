@@ -6,11 +6,11 @@ import { checkRateLimit, getClientIp, createRateLimitKey } from '@/lib/server/ra
 import { safeCompareStrings } from '@/lib/server/security';
 
 // Username hash: sha256("itsforumadmin")
-const ADMIN_USERNAME_HASH = process.env.FORUM_ADMIN_USERNAME_HASH || 'd7d3825c166692fc8f42326731f4a9ba2c1a87c4031b94c0f0096d7dfd07299b';
+const ADMIN_USERNAME_HASH = (process.env.FORUM_ADMIN_USERNAME_HASH || '').replace(/^FORUM_ADMIN_USERNAME_HASH=/, '').trim().toLowerCase() || 'd7d3825c166692fc8f42326731f4a9ba2c1a87c4031b94c0f0096d7dfd07299b';
 // Password hash fallback (override with FORUM_ADMIN_PASSWORD_HASH or ADMIN_PASSWORD_HASH in production)
 const ADMIN_PASSWORD_HASH =
-  process.env.FORUM_ADMIN_PASSWORD_HASH ||
-  process.env.ADMIN_PASSWORD_HASH ||
+  (process.env.FORUM_ADMIN_PASSWORD_HASH || '').replace(/^FORUM_ADMIN_PASSWORD_HASH=/, '').trim().toLowerCase() ||
+  (process.env.ADMIN_PASSWORD_HASH || '').replace(/^ADMIN_PASSWORD_HASH=/, '').trim().toLowerCase() ||
   '8c6976e5b5410415bde908bd4dee15dfb167a9c873fc4bb8a81f6f2ab448a918';
 
 function hashValue(value: string): string {

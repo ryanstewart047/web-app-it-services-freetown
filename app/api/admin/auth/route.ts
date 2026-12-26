@@ -6,8 +6,9 @@ import { safeCompareStrings } from '@/lib/server/security';
 
 export const dynamic = 'force-dynamic';
 
-// Admin password hash - MUST be set in environment variables
-const ADMIN_PASSWORD_HASH = process.env.ADMIN_PASSWORD_HASH || '8c6976e5b5410415bde908bd4dee15dfb167a9c873fc4bb8a81f6f2ab448a918';
+// Admin password hash - MUST be set in environment variables (64-char SHA-256 hex)
+const RAW_ADMIN_HASH = (process.env.ADMIN_PASSWORD_HASH || '').replace(/^ADMIN_PASSWORD_HASH=/, '').trim().toLowerCase();
+const ADMIN_PASSWORD_HASH = RAW_ADMIN_HASH || '8c6976e5b5410415bde908bd4dee15dfb167a9c873fc4bb8a81f6f2ab448a918';
 
 // Rate limiting store (in production, use Redis or database)
 const loginAttempts = new Map<string, { count: number; resetTime: number }>();
