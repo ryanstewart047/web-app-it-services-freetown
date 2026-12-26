@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
 import {
@@ -17,6 +18,16 @@ import {
   resetCategoryImageOverride,
 } from '@/lib/on-demand-storage';
 import { captureEmailLead } from '@/lib/email-leads';
+import { requireAdmin } from '@/lib/admin-guard';
+import { checkRateLimit, createRateLimitKey, getClientIp } from '@/lib/server/rate-limiter';
+import { detectSafeMediaExtension, resolveSafePublicPath, safeCompareStrings } from '@/lib/server/security';
+import { sendEmail } from '@/lib/email';
+
+function sanitizeProForClient(pro: any) {
+  if (!pro) return pro;
+  const { password, resetCode, resetCodeExpiresAt, ...safePro } = pro;
+  return { ...safePro, hasPassword: Boolean(password) };
+}
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
@@ -33,6 +44,14 @@ export async function GET(request: NextRequest) {
     const { searchParams } = new URL(request.url);
     const type = searchParams.get('type');
 
+    if (type === 'category_images') {
+      const categoryImages = await getCategoryImageOverrides();
+      return NextResponse.json({ success: true, overrides: categoryImages }, { headers: NO_CACHE_HEADERS });
+    }
+
+    const authError = requireAdmin(request);
+    if (authError) return authError;
+
     if (type === 'requests') {
       const requests = await getOnDemandRequests();
       return NextResponse.json({ success: true, requests }, { headers: NO_CACHE_HEADERS });
@@ -46,11 +65,6 @@ export async function GET(request: NextRequest) {
     if (type === 'stats') {
       const stats = await getOnDemandStats();
       return NextResponse.json({ success: true, stats }, { headers: NO_CACHE_HEADERS });
-    }
-
-    if (type === 'category_images') {
-      const categoryImages = await getCategoryImageOverrides();
-      return NextResponse.json({ success: true, overrides: categoryImages }, { headers: NO_CACHE_HEADERS });
     }
 
     const [requests, pros, stats, categoryImages] = await Promise.all([
@@ -224,6 +238,18 @@ export async function POST(request: NextRequest) {
 
     // ── 3. Artisan Sign In ───────────────────────────────────────────────────
     if (action === 'login_pro') {
+      const ip = getClientIp(request.headers);
+      const limit = checkRateLimit(createRateLimitKey(ip, 'on-demand-login'), {
+        maxRequests: 10,
+        windowMs: 15 * 60 * 1000,
+      });
+      if (limit.isLimited) {
+        return NextResponse.json(
+          { success: false, error: 'Too many login attempts. Please try again in 15 minutes.' },
+          { status: 429, headers: NO_CACHE_HEADERS }
+        );
+      }
+
       const { phone, password } = body;
       if (!phone?.trim()) {
         return NextResponse.json(
@@ -246,7 +272,6 @@ export async function POST(request: NextRequest) {
         );
       }
 
-      // Check account status
       if (pro.status === 'blocked') {
         return NextResponse.json(
           { success: false, error: 'Your account has been blocked by administration. Please contact BridgeTech support at 076210320 / 088294631.' },
@@ -261,7 +286,15 @@ export async function POST(request: NextRequest) {
         );
       }
 
-      // Check if temporary PIN has expired
+      if (pro.password) {
+        if (typeof password !== 'string' || !password.trim() || !safeCompareStrings(password.trim(), pro.password)) {
+          return NextResponse.json(
+            { success: false, error: 'Incorrect password. Please try again.' },
+            { status: 401, headers: NO_CACHE_HEADERS }
+          );
+        }
+      }
+
       if (pro.mustChangePassword && pro.tempPasswordExpiresAt) {
         if (new Date() > new Date(pro.tempPasswordExpiresAt)) {
           return NextResponse.json(
@@ -275,15 +308,6 @@ export async function POST(request: NextRequest) {
         }
       }
 
-      // Check password if set
-      if (pro.password && password && pro.password !== password.trim()) {
-        return NextResponse.json(
-          { success: false, error: 'Incorrect password. Please try again.' },
-          { status: 401, headers: NO_CACHE_HEADERS }
-        );
-      }
-
-      // If pro has a temporary PIN, force them to set a new permanent password on first login
       if (pro.mustChangePassword) {
         return NextResponse.json(
           {
@@ -298,12 +322,11 @@ export async function POST(request: NextRequest) {
         );
       }
 
-      // Fetch assigned jobs
       const allRequests = await getOnDemandRequests();
       const assignedJobs = allRequests.filter(r => r.assignedProId === pro.id);
 
       return NextResponse.json(
-        { success: true, pro, assignedJobs },
+        { success: true, pro: sanitizeProForClient(pro), assignedJobs },
         { headers: NO_CACHE_HEADERS }
       );
     }
@@ -330,15 +353,15 @@ export async function POST(request: NextRequest) {
         return NextResponse.json({ success: false, error: 'Artisan profile not found.' }, { status: 404, headers: NO_CACHE_HEADERS });
       }
 
-      // If current password provided, verify it
-      if (currentPassword && pro.password && pro.password !== currentPassword.trim()) {
-        return NextResponse.json(
-          { success: false, error: 'Current temporary PIN does not match.' },
-          { status: 401, headers: NO_CACHE_HEADERS }
-        );
+      if (pro.password) {
+        if (typeof currentPassword !== 'string' || !safeCompareStrings(currentPassword.trim(), pro.password)) {
+          return NextResponse.json(
+            { success: false, error: 'Current temporary PIN does not match.' },
+            { status: 401, headers: NO_CACHE_HEADERS }
+          );
+        }
       }
 
-      // If temporary PIN has expired
       if (pro.tempPasswordExpiresAt && new Date() > new Date(pro.tempPasswordExpiresAt)) {
         return NextResponse.json(
           { success: false, error: 'Temporary PIN has expired. Please contact support or request a new reset code.' },
@@ -346,7 +369,6 @@ export async function POST(request: NextRequest) {
         );
       }
 
-      // Save new permanent password and clear temporary flags
       const updatedPro = await updateOnDemandPro(pro.id, {
         password: newPassword.trim(),
         mustChangePassword: false,
@@ -362,16 +384,29 @@ export async function POST(request: NextRequest) {
         {
           success: true,
           message: 'Permanent password saved successfully! You are now logged in.',
-          pro: updatedPro,
+          pro: sanitizeProForClient(updatedPro),
           assignedJobs,
         },
         { headers: NO_CACHE_HEADERS }
       );
     }
 
-    // ── 4. Request Password Reset Code (via WhatsApp or Email) ───────────────
+    // ── 4. Request Password Reset Code (Email-only OTP; never returns code in JSON) ──
     if (action === 'request_reset_code') {
-      const { identifier, deliveryMethod } = body;
+      const ip = getClientIp(request.headers);
+      const limit = checkRateLimit(createRateLimitKey(ip, 'on-demand-reset-req'), {
+        maxRequests: 5,
+        windowMs: 15 * 60 * 1000,
+      });
+      if (limit.isLimited) {
+        return NextResponse.json(
+          { success: false, error: 'Too many reset code requests. Please wait 15 minutes.' },
+          { status: 429, headers: NO_CACHE_HEADERS }
+        );
+      }
+
+      const { identifier, deliveryMethod, delivery } = body;
+      const requestedMethod = deliveryMethod || delivery || 'email';
       if (!identifier?.trim()) {
         return NextResponse.json(
           { success: false, error: 'Phone number or email address is required.' },
@@ -402,46 +437,38 @@ export async function POST(request: NextRequest) {
         );
       }
 
-      if (deliveryMethod === 'email' && (!pro.email || !pro.email.includes('@'))) {
+      if (!pro.email || !pro.email.includes('@')) {
         return NextResponse.json(
-          { success: false, error: 'No email address is linked to this account. Please select WhatsApp recovery instead.' },
+          { success: false, error: 'No verified email address is linked to this account. Please contact BridgeTech Admin support (+232 33 399391).' },
           { status: 400, headers: NO_CACHE_HEADERS }
         );
       }
 
-      // Generate 6-digit numeric reset code
-      const code = Math.floor(100000 + Math.random() * 900000).toString();
-      const expiresAt = new Date(Date.now() + 15 * 60 * 1000).toISOString(); // 15 mins
+      const code = crypto.randomInt(100000, 1000000).toString();
+      const expiresAt = new Date(Date.now() + 15 * 60 * 1000).toISOString();
 
       await updateOnDemandPro(pro.id, {
         resetCode: code,
         resetCodeExpiresAt: expiresAt,
       });
 
-      const waPhone = (pro.whatsapp || pro.phone).replace(/\D/g, '');
-      const waMsg = encodeURIComponent(
-        `BridgeTech Security Code: Your 6-digit password reset code is ${code}. It expires in 15 minutes. Enter this code on the reset page to set a new password.`
-      );
-      const whatsappUrl = `https://wa.me/${waPhone}?text=${waMsg}`;
+      await sendEmail({
+        to: pro.email,
+        subject: 'BridgeTech On-Demand Artisan Password Reset Code',
+        html: `<p>Hello ${pro.fullName},</p><p>Your 6-digit password reset code is: <strong style="font-size:20px;letter-spacing:3px">${code}</strong></p><p>It expires in 15 minutes.</p>`,
+        text: `Your BridgeTech password reset code is ${code}. It expires in 15 minutes.`,
+      });
 
-      // Masked target for UI display
-      let maskedTarget = '';
-      if (deliveryMethod === 'email' && pro.email) {
-        const [user, domain] = pro.email.split('@');
-        maskedTarget = `${user.slice(0, 2)}***@${domain}`;
-      } else {
-        const phoneDigits = (pro.whatsapp || pro.phone).replace(/\s+/g, '');
-        maskedTarget = `${phoneDigits.slice(0, 4)}****${phoneDigits.slice(-3)}`;
-      }
+      const [user, domain] = pro.email.split('@');
+      const maskedTarget = `${user.slice(0, 2)}***@${domain}`;
 
       return NextResponse.json(
         {
           success: true,
-          message: `Reset code generated successfully for ${maskedTarget}.`,
-          deliveryMethod,
+          message: `Reset code sent to your registered email (${maskedTarget}).`,
+          deliveryMethod: requestedMethod,
           target: maskedTarget,
-          code, // Displayed in UI so applicant can immediately see and use it
-          whatsappUrl: deliveryMethod === 'whatsapp' ? whatsappUrl : undefined,
+          maskedTarget,
           proId: pro.id,
         },
         { headers: NO_CACHE_HEADERS }
@@ -450,6 +477,18 @@ export async function POST(request: NextRequest) {
 
     // ── 5. Verify Reset Code & Set New Password ──────────────────────────────
     if (action === 'verify_reset_code') {
+      const ip = getClientIp(request.headers);
+      const limit = checkRateLimit(createRateLimitKey(ip, 'on-demand-reset-verify'), {
+        maxRequests: 8,
+        windowMs: 15 * 60 * 1000,
+      });
+      if (limit.isLimited) {
+        return NextResponse.json(
+          { success: false, error: 'Too many verification attempts. Please try again later.' },
+          { status: 429, headers: NO_CACHE_HEADERS }
+        );
+      }
+
       const { identifier, code, newPassword } = body;
       if (!identifier?.trim() || !code?.trim() || !newPassword?.trim()) {
         return NextResponse.json(
@@ -502,14 +541,13 @@ export async function POST(request: NextRequest) {
         );
       }
 
-      if (pro.resetCode.trim() !== code.trim()) {
+      if (!safeCompareStrings(pro.resetCode.trim(), code.trim())) {
         return NextResponse.json(
           { success: false, error: 'Incorrect 6-digit verification code. Please check and try again.' },
           { status: 400, headers: NO_CACHE_HEADERS }
         );
       }
 
-      // Update password and clear reset code
       const updatedPro = await updateOnDemandPro(pro.id, {
         password: newPassword.trim(),
         mustChangePassword: false,
@@ -518,7 +556,6 @@ export async function POST(request: NextRequest) {
         resetCodeExpiresAt: undefined,
       });
 
-      // Fetch assigned jobs so artisan is logged in directly
       const allRequests = await getOnDemandRequests();
       const assignedJobs = allRequests.filter(r => r.assignedProId === pro.id);
 
@@ -526,15 +563,17 @@ export async function POST(request: NextRequest) {
         {
           success: true,
           message: 'Password successfully updated! You are now signed in.',
-          pro: updatedPro,
+          pro: sanitizeProForClient(updatedPro),
           assignedJobs,
         },
         { headers: NO_CACHE_HEADERS }
       );
     }
 
-    // ── 6. Admin Reset Pro Password Directly ─────────────────────────────────
+    // ── 6. Admin Reset Pro Password Directly (ADMIN ONLY) ────────────────────
     if (action === 'admin_reset_password') {
+      const authError = requireAdmin(request);
+      if (authError) return authError;
       const { id, newPassword, expiryHours = 24 } = body;
       if (!id || !newPassword?.trim()) {
         return NextResponse.json(
@@ -569,8 +608,10 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // ── 7. Admin Update Pro (also allowed via POST for proxy safety) ──────────
+    // ── 7. Admin Update Pro (ADMIN ONLY) ────────────────────────────────────
     if (action === 'update_pro') {
+      const authError = requireAdmin(request);
+      if (authError) return authError;
       const { id, action: _action, ...updates } = body;
       if (!id) {
         return NextResponse.json({ success: false, error: 'Pro ID is required' }, { status: 400, headers: NO_CACHE_HEADERS });
@@ -589,48 +630,53 @@ export async function POST(request: NextRequest) {
 
     // ── 8. Update Service Category Image (Local Upload / URL) ───────────────
     if (action === 'update_category_image') {
+      const authError = requireAdmin(request);
+      if (authError) return authError;
+
       const { categoryId, imageUrl, imageBase64 } = body;
-      if (!categoryId) {
+      const safeCategoryId = typeof categoryId === 'string' ? categoryId.replace(/[^a-zA-Z0-9_-]/g, '') : '';
+      if (!safeCategoryId) {
         return NextResponse.json(
-          { success: false, error: 'Category ID is required' },
+          { success: false, error: 'Valid Category ID is required' },
           { status: 400, headers: NO_CACHE_HEADERS }
         );
       }
 
       let finalUrl = imageUrl;
 
-      // Handle local image file upload (Base64 data URL)
+      // Handle local image file upload (Base64 raster images only; reject SVG)
       if (imageBase64 && typeof imageBase64 === 'string') {
         const trimmed = imageBase64.trim();
         const commaIdx = trimmed.indexOf(',');
 
         if (commaIdx !== -1 && trimmed.startsWith('data:image/')) {
-          const prefix = trimmed.slice(0, commaIdx).toLowerCase();
           const rawBase64 = trimmed.slice(commaIdx + 1).replace(/\s/g, '');
-
-          let ext = 'jpg';
-          if (prefix.includes('png')) ext = 'png';
-          else if (prefix.includes('webp')) ext = 'webp';
-          else if (prefix.includes('svg')) ext = 'svg';
-          else if (prefix.includes('gif')) ext = 'gif';
+          const buffer = Buffer.from(rawBase64, 'base64');
+          const safeExt = detectSafeMediaExtension(buffer, 'image');
+          if (!safeExt) {
+            return NextResponse.json(
+              { success: false, error: 'Only PNG, JPG, GIF, or WebP images are permitted.' },
+              { status: 400, headers: NO_CACHE_HEADERS }
+            );
+          }
 
           try {
-            const buffer = Buffer.from(rawBase64, 'base64');
-            const uploadsDir = path.join(process.cwd(), 'public', 'uploads', 'on-demand');
+            const safeFilename = `${safeCategoryId}-${Date.now()}.${safeExt}`;
+            const filePath = resolveSafePublicPath(safeFilename, 'uploads/on-demand');
+            if (!filePath) {
+              return NextResponse.json({ success: false, error: 'Invalid upload path' }, { status: 400, headers: NO_CACHE_HEADERS });
+            }
+            const uploadsDir = path.dirname(filePath);
             if (!fs.existsSync(uploadsDir)) {
               fs.mkdirSync(uploadsDir, { recursive: true });
             }
-            const safeFilename = `${categoryId}-${Date.now()}.${ext}`;
-            const filePath = path.join(uploadsDir, safeFilename);
             fs.writeFileSync(filePath, buffer);
             finalUrl = `/uploads/on-demand/${safeFilename}`;
           } catch (fsErr) {
             console.warn('Filesystem write failed, falling back to direct base64 data URL in DB:', fsErr);
             finalUrl = trimmed;
           }
-        } else if (trimmed.startsWith('http') || trimmed.startsWith('/')) {
-          finalUrl = trimmed;
-        } else {
+        } else if (trimmed.startsWith('https://') || trimmed.startsWith('http://') || (trimmed.startsWith('/') && !trimmed.startsWith('//'))) {
           finalUrl = trimmed;
         }
       }
@@ -642,10 +688,10 @@ export async function POST(request: NextRequest) {
         );
       }
 
-      const overrides = await saveCategoryImageOverride(categoryId, finalUrl.trim());
+      const overrides = await saveCategoryImageOverride(safeCategoryId, finalUrl.trim());
       return NextResponse.json({
         success: true,
-        categoryId,
+        categoryId: safeCategoryId,
         imageUrl: finalUrl.trim(),
         overrides,
         message: 'Service category photo updated successfully',
@@ -654,6 +700,8 @@ export async function POST(request: NextRequest) {
 
     // ── 9. Revert Service Category Image to Default ─────────────────────────
     if (action === 'reset_category_image') {
+      const authError = requireAdmin(request);
+      if (authError) return authError;
       const { categoryId } = body;
       if (!categoryId) {
         return NextResponse.json(
@@ -698,6 +746,17 @@ export async function PUT(request: NextRequest) {
     const body = await request.json();
     const action = body.action;
 
+    if (action === 'get_category_images') {
+      const overrides = await getCategoryImageOverrides();
+      return NextResponse.json({
+        success: true,
+        overrides,
+      }, { headers: NO_CACHE_HEADERS });
+    }
+
+    const authError = requireAdmin(request);
+    if (authError) return authError;
+
     // ── Update Service Request ──────────────────────────────────────────────
     if (action === 'update_request') {
       const { id, ...updates } = body;
@@ -733,48 +792,53 @@ export async function PUT(request: NextRequest) {
 
     // ── 8. Update Service Category Image (Local Upload / URL) ───────────────
     if (action === 'update_category_image') {
+      const authError = requireAdmin(request);
+      if (authError) return authError;
+
       const { categoryId, imageUrl, imageBase64 } = body;
-      if (!categoryId) {
+      const safeCategoryId = typeof categoryId === 'string' ? categoryId.replace(/[^a-zA-Z0-9_-]/g, '') : '';
+      if (!safeCategoryId) {
         return NextResponse.json(
-          { success: false, error: 'Category ID is required' },
+          { success: false, error: 'Valid Category ID is required' },
           { status: 400, headers: NO_CACHE_HEADERS }
         );
       }
 
       let finalUrl = imageUrl;
 
-      // Handle local image file upload (Base64 data URL)
+      // Handle local image file upload (Base64 raster images only; reject SVG)
       if (imageBase64 && typeof imageBase64 === 'string') {
         const trimmed = imageBase64.trim();
         const commaIdx = trimmed.indexOf(',');
 
         if (commaIdx !== -1 && trimmed.startsWith('data:image/')) {
-          const prefix = trimmed.slice(0, commaIdx).toLowerCase();
           const rawBase64 = trimmed.slice(commaIdx + 1).replace(/\s/g, '');
-
-          let ext = 'jpg';
-          if (prefix.includes('png')) ext = 'png';
-          else if (prefix.includes('webp')) ext = 'webp';
-          else if (prefix.includes('svg')) ext = 'svg';
-          else if (prefix.includes('gif')) ext = 'gif';
+          const buffer = Buffer.from(rawBase64, 'base64');
+          const safeExt = detectSafeMediaExtension(buffer, 'image');
+          if (!safeExt) {
+            return NextResponse.json(
+              { success: false, error: 'Only PNG, JPG, GIF, or WebP images are permitted.' },
+              { status: 400, headers: NO_CACHE_HEADERS }
+            );
+          }
 
           try {
-            const buffer = Buffer.from(rawBase64, 'base64');
-            const uploadsDir = path.join(process.cwd(), 'public', 'uploads', 'on-demand');
+            const safeFilename = `${safeCategoryId}-${Date.now()}.${safeExt}`;
+            const filePath = resolveSafePublicPath(safeFilename, 'uploads/on-demand');
+            if (!filePath) {
+              return NextResponse.json({ success: false, error: 'Invalid upload path' }, { status: 400, headers: NO_CACHE_HEADERS });
+            }
+            const uploadsDir = path.dirname(filePath);
             if (!fs.existsSync(uploadsDir)) {
               fs.mkdirSync(uploadsDir, { recursive: true });
             }
-            const safeFilename = `${categoryId}-${Date.now()}.${ext}`;
-            const filePath = path.join(uploadsDir, safeFilename);
             fs.writeFileSync(filePath, buffer);
             finalUrl = `/uploads/on-demand/${safeFilename}`;
           } catch (fsErr) {
             console.warn('Filesystem write failed, falling back to direct base64 data URL in DB:', fsErr);
             finalUrl = trimmed;
           }
-        } else if (trimmed.startsWith('http') || trimmed.startsWith('/')) {
-          finalUrl = trimmed;
-        } else {
+        } else if (trimmed.startsWith('https://') || trimmed.startsWith('http://') || (trimmed.startsWith('/') && !trimmed.startsWith('//'))) {
           finalUrl = trimmed;
         }
       }
@@ -786,10 +850,10 @@ export async function PUT(request: NextRequest) {
         );
       }
 
-      const overrides = await saveCategoryImageOverride(categoryId, finalUrl.trim());
+      const overrides = await saveCategoryImageOverride(safeCategoryId, finalUrl.trim());
       return NextResponse.json({
         success: true,
-        categoryId,
+        categoryId: safeCategoryId,
         imageUrl: finalUrl.trim(),
         overrides,
         message: 'Service category photo updated successfully',
@@ -798,6 +862,8 @@ export async function PUT(request: NextRequest) {
 
     // ── 9. Revert Service Category Image to Default ─────────────────────────
     if (action === 'reset_category_image') {
+      const authError = requireAdmin(request);
+      if (authError) return authError;
       const { categoryId } = body;
       if (!categoryId) {
         return NextResponse.json(
@@ -835,6 +901,9 @@ export async function PUT(request: NextRequest) {
 }
 
 export async function DELETE(request: NextRequest) {
+  const authError = requireAdmin(request);
+  if (authError) return authError;
+
   try {
     const body = await request.json();
     const { action, id } = body;

@@ -1,12 +1,25 @@
 import { NextRequest, NextResponse } from 'next/server';
-import crypto from 'crypto';
 import { verify2FACodeAsync } from '@/lib/server/admin-2fa';
-import { registerSessionToken } from '@/lib/server/admin-session';
+import { createSignedAdminSessionToken } from '@/lib/server/admin-session';
+import { checkRateLimit, getClientIp, createRateLimitKey } from '@/lib/server/rate-limiter';
 
 export const dynamic = 'force-dynamic';
 
 export async function POST(request: NextRequest) {
   try {
+    const clientIp = getClientIp(request.headers);
+    const ipLimit = checkRateLimit(createRateLimitKey(clientIp, 'admin-verify-2fa'), {
+      maxRequests: 8,
+      windowMs: 15 * 60 * 1000,
+    });
+
+    if (ipLimit.isLimited) {
+      return NextResponse.json(
+        { error: 'Too many verification attempts. Please try again in 15 minutes.' },
+        { status: 429 }
+      );
+    }
+
     const body = await request.json();
     const { pendingToken, method, code } = body;
 
@@ -31,6 +44,17 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    const tokenLimit = checkRateLimit(`2fa-token:${pendingToken.slice(0, 32)}`, {
+      maxRequests: 5,
+      windowMs: 15 * 60 * 1000,
+    });
+    if (tokenLimit.isLimited) {
+      return NextResponse.json(
+        { error: 'Too many failed code attempts for this session. Please log in again.' },
+        { status: 429 }
+      );
+    }
+
     // Verify code against 2FA engine
     const verification = await verify2FACodeAsync(pendingToken, method, code);
 
@@ -41,11 +65,9 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // 2FA code verified! Issue full admin session token & cookie
-    const sessionToken = crypto.randomBytes(32).toString('hex');
-    const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000); // 24 hours
-
-    registerSessionToken(sessionToken, expiresAt.getTime());
+    // 2FA code verified! Issue full HMAC-signed admin session token & cookie
+    const sessionToken = createSignedAdminSessionToken(24 * 60 * 60 * 1000);
+    const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
 
     const response = NextResponse.json({
       success: true,
@@ -57,7 +79,7 @@ export async function POST(request: NextRequest) {
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
       sameSite: 'strict',
-      maxAge: 24 * 60 * 60, // 24 hours
+      maxAge: 24 * 60 * 60,
       path: '/'
     });
 

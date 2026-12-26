@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAnalyticsData } from '@/lib/server/analytics-store';
+import { requireAdmin } from '@/lib/admin-guard';
 
 export const dynamic = 'force-dynamic';
 
@@ -8,6 +9,9 @@ const GIST_TOKEN = process.env.ITS_FREETOWN_OFFER_TOKEN || process.env.ITS_GITHU
 const GIST_FILENAME = process.env.GITHUB_GIST_FILENAME || 'its-analytics.json';
 
 export async function POST(request: NextRequest) {
+  const authError = requireAdmin(request);
+  if (authError) return authError;
+
   try {
     const { timestamp, formType } = await request.json();
     

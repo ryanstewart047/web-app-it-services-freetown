@@ -1,13 +1,17 @@
 import { NextResponse } from 'next/server';
 import crypto from 'crypto';
-import { createSession } from '@/lib/auth-utils';
+import { createSession, verifySession } from '@/lib/auth-utils';
 import { cookies } from 'next/headers';
+import { checkRateLimit, getClientIp, createRateLimitKey } from '@/lib/server/rate-limiter';
+import { safeCompareStrings } from '@/lib/server/security';
 
-// Both hashes stored via env vars. Fallbacks are the hashed values of the defaults.
 // Username hash: sha256("itsforumadmin")
 const ADMIN_USERNAME_HASH = process.env.FORUM_ADMIN_USERNAME_HASH || 'd7d3825c166692fc8f42326731f4a9ba2c1a87c4031b94c0f0096d7dfd07299b';
-// Password hash: sha256("admin")
-const ADMIN_PASSWORD_HASH = process.env.FORUM_ADMIN_PASSWORD_HASH || '8c6976e5b5410415bde908bd4dee15dfb167a9c873fc4bb8a81f6f2ab448a918';
+// Password hash fallback (override with FORUM_ADMIN_PASSWORD_HASH or ADMIN_PASSWORD_HASH in production)
+const ADMIN_PASSWORD_HASH =
+  process.env.FORUM_ADMIN_PASSWORD_HASH ||
+  process.env.ADMIN_PASSWORD_HASH ||
+  '8c6976e5b5410415bde908bd4dee15dfb167a9c873fc4bb8a81f6f2ab448a918';
 
 function hashValue(value: string): string {
   return crypto.createHash('sha256').update(value).digest('hex');
@@ -15,10 +19,21 @@ function hashValue(value: string): string {
 
 export async function POST(req: Request) {
   try {
+    const clientIp = getClientIp(req.headers);
+    const rate = checkRateLimit(createRateLimitKey(clientIp, 'forum-admin-auth'), {
+      maxRequests: 5,
+      windowMs: 15 * 60 * 1000,
+    });
+    if (rate.isLimited) {
+      return NextResponse.json(
+        { error: 'Too many login attempts. Please try again in 15 minutes.' },
+        { status: 429 }
+      );
+    }
+
     const body = await req.json();
     const { username, password } = body;
 
-    // Both fields are required
     if (!username || !password || typeof username !== 'string' || typeof password !== 'string') {
       return NextResponse.json({ error: 'Invalid credentials.' }, { status: 400 });
     }
@@ -26,30 +41,21 @@ export async function POST(req: Request) {
     const hashedUsername = hashValue(username.trim());
     const hashedPassword = hashValue(password);
 
-    // Both must match simultaneously to prevent partial brute-force
-    const usernameMatch = crypto.timingSafeEqual(
-      Buffer.from(hashedUsername),
-      Buffer.from(ADMIN_USERNAME_HASH)
-    );
-    const passwordMatch = crypto.timingSafeEqual(
-      Buffer.from(hashedPassword),
-      Buffer.from(ADMIN_PASSWORD_HASH)
-    );
+    const usernameMatch = safeCompareStrings(hashedUsername, ADMIN_USERNAME_HASH);
+    const passwordMatch = safeCompareStrings(hashedPassword, ADMIN_PASSWORD_HASH);
 
     if (!usernameMatch || !passwordMatch) {
-      // Fixed delay prevents timing attacks even when one field is correct
       await new Promise(r => setTimeout(r, 1200));
       return NextResponse.json({ error: 'Invalid admin credentials.' }, { status: 401 });
     }
 
-    // Generate special session token for superadmin — completely separate from forum_session
     const token = await createSession('master-admin', 'superadmin');
 
     cookies().set('forum_admin_session', token, {
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
-      sameSite: 'strict', // upgraded from lax
-      maxAge: 60 * 60 * 4, // 4 hours (reduced from 24h)
+      sameSite: 'strict',
+      maxAge: 60 * 60 * 4,
       path: '/'
     });
 
@@ -62,7 +68,13 @@ export async function POST(req: Request) {
 
 export async function GET() {
   const token = cookies().get('forum_admin_session')?.value;
-  if (!token) return NextResponse.json({ authenticated: false });
+  if (!token) {
+    return NextResponse.json({ authenticated: false }, { status: 401 });
+  }
+  const payload = await verifySession(token);
+  if (!payload || payload.role !== 'superadmin') {
+    return NextResponse.json({ authenticated: false }, { status: 401 });
+  }
   return NextResponse.json({ authenticated: true });
 }
 

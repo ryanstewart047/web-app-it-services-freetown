@@ -108,13 +108,15 @@ export default async function SurpriseRevealPage({ params }: SurpriseRevealPageP
     url: shareUrl,
   };
 
+  const { customerEmail: _ce, customerPhone: _cp, ...safeReveal } = reveal;
+
   return (
     <>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
-      <SurpriseRevealExperience {...reveal} shareUrl={shareUrl} />
+      <SurpriseRevealExperience {...safeReveal} shareUrl={shareUrl} />
     </>
   );
 }

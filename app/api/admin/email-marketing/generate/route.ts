@@ -1,9 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { generateMarketingEmail } from '@/lib/server/email-ai-generator'
+import { hasAdminSession } from '@/lib/server/admin-session'
 
 function checkAuth(request: NextRequest): boolean {
-  const sessionToken = request.cookies.get('admin_session')?.value
-  return !!sessionToken
+  return hasAdminSession(request)
 }
 
 export async function POST(request: NextRequest) {

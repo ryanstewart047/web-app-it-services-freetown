@@ -5,7 +5,12 @@ export const runtime = 'edge'
 export async function GET(request: Request) {
   try {
     const { searchParams } = new URL(request.url)
-    const profilePhoto = searchParams.get('photo') || '/assets/profile-ryan.jpg'
+    const rawPhoto = searchParams.get('photo') || '/assets/profile-ryan.jpg'
+    const safePhotoSrc = /^data:image\/(?:png|jpeg|jpg|webp|gif);base64,/i.test(rawPhoto)
+      ? rawPhoto
+      : rawPhoto.startsWith('/') && !rawPhoto.startsWith('//') && !rawPhoto.includes('..')
+      ? `https://www.itservicesfreetown.com${rawPhoto}`
+      : 'https://www.itservicesfreetown.com/assets/profile-ryan.jpg'
 
     return new ImageResponse(
       (
@@ -41,7 +46,7 @@ export async function GET(request: Request) {
               }}
             >
               <img
-                src={profilePhoto.startsWith('data:') ? profilePhoto : `https://itservicesfreetown.com${profilePhoto}`}
+                src={safePhotoSrc}
                 alt="Profile"
                 width="200"
                 height="200"

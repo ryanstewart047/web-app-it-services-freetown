@@ -1,4 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { requireAdmin } from '@/lib/admin-guard';
+import { hasAdminSession } from '@/lib/server/admin-session';
+import { checkRateLimit, createRateLimitKey, getClientIp } from '@/lib/server/rate-limiter';
 
 import {
   getAnalyticsData,
@@ -19,14 +22,37 @@ export async function GET(request: NextRequest) {
     const customerEmail = searchParams.get('customerEmail');
     const customerPhone = searchParams.get('customerPhone');
 
-    // If trackingId is provided, return specific repair
+    // If trackingId is provided, return public tracking view (strips raw admin notes & PII list)
     if (trackingId) {
       const repair = await getRepairByTrackingId(trackingId);
       if (!repair) {
         return NextResponse.json({ error: 'Repair not found' }, { status: 404 });
       }
-      return NextResponse.json(repair);
+      if (hasAdminSession(request)) {
+        return NextResponse.json(repair);
+      }
+      return NextResponse.json({
+        trackingId: repair.trackingId,
+        customerName: repair.customerName,
+        deviceType: repair.deviceType,
+        deviceModel: repair.deviceModel,
+        serviceType: repair.serviceType,
+        issueDescription: repair.issueDescription,
+        status: repair.status,
+        paymentStatus: repair.paymentStatus,
+        submissionDate: repair.submissionDate,
+        estimatedCompletion: repair.estimatedCompletion,
+        lastUpdated: repair.lastUpdated,
+        totalCost: repair.totalCost,
+        diagnosticNotes: repair.diagnosticNotes,
+        diagnosticImages: repair.diagnosticImages,
+        customerComments: repair.customerComments,
+      });
     }
+
+    // All bulk lookups / listings / revenue metrics are ADMIN ONLY
+    const authError = requireAdmin(request);
+    if (authError) return authError;
 
     // If customer info provided, search by customer details
     if (customerName || customerEmail || customerPhone) {
@@ -101,6 +127,14 @@ export async function POST(request: NextRequest) {
     const data = await request.json();
 
     if (data.action === 'create') {
+      const ip = getClientIp(request.headers);
+      const rate = checkRateLimit(createRateLimitKey(ip, 'repairs-create'), {
+        maxRequests: 10,
+        windowMs: 60 * 60 * 1000,
+      });
+      if (rate.isLimited && !hasAdminSession(request)) {
+        return NextResponse.json({ error: 'Too many requests. Please try again later.' }, { status: 429 });
+      }
       // SERVER-SIDE VALIDATION - Prevent invalid repair records ✅
       const required = ['customerName', 'email', 'phone', 'deviceType', 'issueDescription'];
       const missing = required.filter(field => !data[field] || data[field].toString().trim() === '');
@@ -180,6 +214,9 @@ export async function POST(request: NextRequest) {
         message: 'Repair booking created successfully'
       });
     } else if (data.action === 'update') {
+      const authError = requireAdmin(request);
+      if (authError) return authError;
+
       const updated = await updateRepair({
         trackingId: data.trackingId,
         status: data.status,
@@ -200,6 +237,9 @@ export async function POST(request: NextRequest) {
       });
 
     } else if (data.action === 'delete') {
+      const authError = requireAdmin(request);
+      if (authError) return authError;
+
       const deleted = await deleteRepair(data.trackingId);
 
       if (!deleted) {
@@ -214,15 +254,9 @@ export async function POST(request: NextRequest) {
     } else if (data.action === 'add_comment') {
       const trackingId = data.trackingId;
       const commentText = (data.comment || '').trim();
-      const authorName = (data.authorName || 'Customer').trim();
-      const isStaff = Boolean(
-        data.isStaff ?? (
-          authorName.toLowerCase().includes('bridgetech') ||
-          authorName.toLowerCase().includes('technician') ||
-          authorName.toLowerCase().includes('admin') ||
-          authorName.toLowerCase().includes('support')
-        )
-      );
+      const authorName = (data.authorName || 'Customer').trim().slice(0, 60);
+      // Only authenticated admins can post staff-badged comments
+      const isStaff = hasAdminSession(request) && Boolean(data.isStaff ?? true);
 
       if (!trackingId || !commentText) {
         return NextResponse.json({ error: 'Tracking ID and comment text are required' }, { status: 400 });
@@ -258,6 +292,9 @@ export async function POST(request: NextRequest) {
         message: 'Comment added successfully'
       });
     } else if (data.action === 'delete_comment') {
+      const authError = requireAdmin(request);
+      if (authError) return authError;
+
       const trackingId = data.trackingId;
       const commentId = data.commentId;
 
@@ -295,6 +332,9 @@ export async function POST(request: NextRequest) {
 }
 
 export async function PUT(request: NextRequest) {
+  const authError = requireAdmin(request);
+  if (authError) return authError;
+
   try {
     const data = await request.json();
     const updated = await updateRepair({

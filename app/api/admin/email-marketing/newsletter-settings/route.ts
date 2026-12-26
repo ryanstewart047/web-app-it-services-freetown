@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
+import { hasAdminSession } from '@/lib/server/admin-session'
 
 const DEFAULT_TOPICS = [
   "5 Essential Tips to Keep Your Laptop from Overheating in Freetown's Heat",
@@ -13,8 +14,7 @@ const DEFAULT_TOPICS = [
 ]
 
 function checkAuth(request: NextRequest): boolean {
-  const sessionToken = request.cookies.get('admin_session')?.value
-  return !!sessionToken
+  return hasAdminSession(request)
 }
 
 export async function GET(request: NextRequest) {

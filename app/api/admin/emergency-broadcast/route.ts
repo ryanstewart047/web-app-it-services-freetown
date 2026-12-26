@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { sendEmail } from '@/lib/email';
 import { updateBannerSettings, getBannerSettings } from '@/lib/server/banner-store';
+import { hasAdminSession } from '@/lib/server/admin-session';
+import { escapeHtml } from '@/lib/server/security';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -10,8 +12,7 @@ const REVEAL_URL = 'https://www.itservicesfreetown.com/flood-safety-guide';
 const BRAND_PHONE = '+232 33 399391';
 
 function checkAuth(request: NextRequest): boolean {
-  const sessionToken = request.cookies.get('admin_session')?.value;
-  return !!sessionToken;
+  return hasAdminSession(request);
 }
 
 async function getDistinctCustomerEmails(): Promise<string[]> {
@@ -74,7 +75,7 @@ function buildHtmlTemplate(customNote?: string): { subject: string; html: string
 
   const noteSection = customNote?.trim()
     ? `<div style="background-color:#fef3c7; border-left:4px solid #d97706; padding:12px 16px; border-radius:0 8px 8px 0; margin-bottom:16px; color:#92400e; font-size:14px; font-weight:600;">
-        📌 Special Update from Management: ${customNote}
+        📌 Special Update from Management: ${escapeHtml(customNote.trim())}
        </div>`
     : '';
 

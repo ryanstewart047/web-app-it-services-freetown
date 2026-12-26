@@ -9,11 +9,10 @@ interface ProjectPhoto {
   createdAt: string;
 }
 
-const ADMIN_KEY = 'madina2025bridge';
-
 export default function BridgeProjectAdmin() {
   const [authenticated, setAuthenticated] = useState(false);
   const [pinInput, setPinInput] = useState('');
+  const [sessionPin, setSessionPin] = useState('');
   const [photos, setPhotos] = useState<ProjectPhoto[]>([]);
   const [loading, setLoading] = useState(true);
   const [imageUrl, setImageUrl] = useState('');
@@ -49,12 +48,22 @@ export default function BridgeProjectAdmin() {
 
   const showToast = (message: string, type = 'success') => setToast({ message, type });
 
-  const handleLogin = (e: React.FormEvent) => {
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (pinInput === ADMIN_KEY) {
-      setAuthenticated(true);
-    } else {
-      showToast('Invalid admin key', 'error');
+    try {
+      const res = await fetch('/api/donations/photos', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ verifyOnly: true, adminKey: pinInput }),
+      });
+      if (res.ok) {
+        setSessionPin(pinInput);
+        setAuthenticated(true);
+      } else {
+        showToast('Invalid admin key', 'error');
+      }
+    } catch {
+      showToast('Authentication request failed', 'error');
     }
   };
 
@@ -69,7 +78,7 @@ export default function BridgeProjectAdmin() {
       const res = await fetch('/api/donations/photos', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ imageUrl: imageUrl.trim(), caption: caption.trim(), adminKey: ADMIN_KEY }),
+        body: JSON.stringify({ imageUrl: imageUrl.trim(), caption: caption.trim(), adminKey: sessionPin }),
       });
       if (!res.ok) throw new Error('Upload failed');
       showToast('Photo added successfully!');
@@ -86,7 +95,10 @@ export default function BridgeProjectAdmin() {
 
   const handleDelete = async (id: string) => {
     try {
-      const res = await fetch(`/api/donations/photos?id=${id}&adminKey=${ADMIN_KEY}`, { method: 'DELETE' });
+      const res = await fetch(`/api/donations/photos?id=${encodeURIComponent(id)}`, {
+        method: 'DELETE',
+        headers: { 'x-admin-key': sessionPin },
+      });
       if (!res.ok) throw new Error('Delete failed');
       showToast('Photo deleted');
       setDeleteId(null);

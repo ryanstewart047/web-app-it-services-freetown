@@ -3,6 +3,7 @@ import { NextRequest } from 'next/server';
 import fs from 'fs';
 import path from 'path';
 import { getSurpriseReveal } from '@/lib/surprise-reveal-storage';
+import { resolveSafePublicPath, safeServerFetch } from '@/lib/server/security';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -54,16 +55,16 @@ async function resolveImageAsBase64(imageUrl: string): Promise<string> {
   const cleanUrl = imageUrl.trim();
   if (!cleanUrl) return '';
 
-  // 1. Data URL
-  if (cleanUrl.startsWith('data:image/')) {
+  // 1. Data URL (raster images only)
+  if (/^data:image\/(?:png|jpeg|jpg|webp|gif);base64,/i.test(cleanUrl)) {
     return cleanUrl;
   }
 
-  // 2. Local public file path
-  if (cleanUrl.startsWith('/')) {
+  // 2. Local public file path (confined under /public)
+  if (cleanUrl.startsWith('/') && !cleanUrl.startsWith('//')) {
     try {
-      const localPath = path.join(process.cwd(), 'public', cleanUrl.replace(/^\//, ''));
-      if (fs.existsSync(localPath)) {
+      const localPath = resolveSafePublicPath(cleanUrl);
+      if (localPath && fs.existsSync(localPath)) {
         const buffer = fs.readFileSync(localPath);
         const contentType = detectImageContentType(buffer, 'image/jpeg');
         return `data:${contentType};base64,${buffer.toString('base64')}`;
@@ -71,23 +72,26 @@ async function resolveImageAsBase64(imageUrl: string): Promise<string> {
     } catch {}
   }
 
-  // 3. External HTTP/HTTPS URL
+  // 3. External HTTP/HTTPS URL (SSRF-safe fetch)
   if (/^https?:\/\//i.test(cleanUrl)) {
     try {
-      const response = await fetch(normalizeExternalImage(cleanUrl), {
+      const response = await safeServerFetch(normalizeExternalImage(cleanUrl), {
         headers: {
           'User-Agent': 'Mozilla/5.0 (compatible; BridgeTechPreview/1.0)',
-          Accept: 'image/avif,image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8',
+          Accept: 'image/avif,image/webp,image/apng,image/*,*/*;q=0.8',
         },
+        timeoutMs: 10000,
       });
 
       if (response.ok) {
         const buffer = Buffer.from(await response.arrayBuffer());
-        const contentType = detectImageContentType(
-          buffer,
-          response.headers.get('content-type') || 'image/jpeg'
-        );
-        return `data:${contentType};base64,${buffer.toString('base64')}`;
+        if (buffer.length > 0 && buffer.length <= 12 * 1024 * 1024) {
+          const contentType = detectImageContentType(
+            buffer,
+            response.headers.get('content-type') || 'image/jpeg'
+          );
+          return `data:${contentType};base64,${buffer.toString('base64')}`;
+        }
       }
     } catch {}
   }

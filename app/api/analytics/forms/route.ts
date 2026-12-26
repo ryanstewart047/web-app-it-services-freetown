@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { requireAdmin } from '@/lib/admin-guard';
 
 import {
   getAnalyticsData,
@@ -10,7 +11,10 @@ import { captureEmailLead } from '@/lib/email-leads';
 import { sendEmail, emailTemplates } from '@/lib/email';
 import { checkRateLimit, getClientIp, createRateLimitKey } from '@/lib/server/rate-limiter';
 
-export async function GET() {
+export async function GET(request: NextRequest) {
+  const authError = requireAdmin(request);
+  if (authError) return authError;
+
   try {
     const data = await getAnalyticsData();
     const totalSubmissions = data.forms.submissions.length;
@@ -285,6 +289,9 @@ export async function PUT(request: NextRequest) {
 }
 
 export async function DELETE(request: NextRequest) {
+  const authError = requireAdmin(request);
+  if (authError) return authError;
+
   try {
     const GIST_ID = process.env.GITHUB_GIST_ID || process.env.OFFER_GIST_ID || '741d3c2e3203df10a318d3dae1a94c66';
     const GIST_TOKEN = process.env.ITS_FREETOWN_OFFER_TOKEN || process.env.ITS_GITHUB_TOKEN || process.env.GITHUB_TOKEN || '';

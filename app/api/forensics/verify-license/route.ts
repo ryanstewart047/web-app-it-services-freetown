@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { lookupForensicsLicense } from '@/lib/server/forensics-license';
+import { checkRateLimit, createRateLimitKey, getClientIp } from '@/lib/server/rate-limiter';
 
 export const dynamic = 'force-dynamic';
 
@@ -11,6 +13,18 @@ export async function POST(request: NextRequest) {
 }
 
 async function handleVerification(request: NextRequest) {
+  const ip = getClientIp(request.headers);
+  const limit = checkRateLimit(createRateLimitKey(ip, 'forensics-verify-license'), {
+    maxRequests: 30,
+    windowMs: 15 * 60 * 1000,
+  });
+  if (limit.isLimited) {
+    return NextResponse.json(
+      { valid: false, error: 'Too many verification attempts. Please wait a few minutes.' },
+      { status: 429 }
+    );
+  }
+
   const { searchParams } = new URL(request.url);
   let key = searchParams.get('key');
 
@@ -21,57 +35,35 @@ async function handleVerification(request: NextRequest) {
     } catch {}
   }
 
-  if (!key) {
+  if (!key || typeof key !== 'string') {
     return NextResponse.json({ valid: false, error: 'License key is required' }, { status: 400 });
   }
 
-  key = key.trim().toUpperCase();
+  const result = await lookupForensicsLicense(key);
 
-  // 1. Check Master / Promotional Keys
-  const VALID_STATIC_KEYS = [
-    'BTFL-LIFETIME-2026',
-    'BTFL-PRO-FOUNDER',
-    'BTFL-PRO-BETA-TESTER',
-    'BTFL-ENTERPRISE-UNLIMITED',
-  ];
-
-  if (VALID_STATIC_KEYS.includes(key) || key.startsWith('BTFL-PRO-')) {
-    return NextResponse.json({
-      valid: true,
-      tier: 'pro',
-      status: 'active',
-      plan: 'ForensicLens Pro Lifetime',
-      issuedAt: '2026-08-15T00:00:00.000Z',
-      features: [
-        'unlimited_scans',
-        'ai_deepfake_detector',
-        'high_res_ela',
-        'gps_streetview',
-        'pdf_dossier_export',
-      ],
-    });
-  }
-
-  // 2. Format validation: BTFL-XXXX-XXXX-XXXX
-  const keyRegex = /^BTFL-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/;
-  if (keyRegex.test(key)) {
-    return NextResponse.json({
-      valid: true,
-      tier: 'pro',
-      status: 'active',
-      plan: 'ForensicLens Pro Standard',
-      issuedAt: new Date().toISOString(),
-      features: [
-        'unlimited_scans',
-        'ai_deepfake_detector',
-        'high_res_ela',
-        'pdf_dossier_export',
-      ],
-    });
+  if (!result.valid || !result.record) {
+    return NextResponse.json(
+      {
+        valid: false,
+        error: result.reason || 'Invalid or expired license key. Please check your purchase receipt.',
+      },
+      { status: 404 }
+    );
   }
 
   return NextResponse.json({
-    valid: false,
-    error: 'Invalid or expired license key. Please check your purchase receipt.',
-  }, { status: 404 });
+    valid: true,
+    tier: result.record.tier,
+    status: result.record.status,
+    plan: result.record.planTitle,
+    issuedAt: result.record.createdAt,
+    expiresAt: result.record.expiresAt,
+    features: [
+      'unlimited_scans',
+      'ai_deepfake_detector',
+      'high_res_ela',
+      'gps_streetview',
+      'pdf_dossier_export',
+    ],
+  });
 }

@@ -4,17 +4,28 @@ import { NextResponse } from 'next/server';
 import bcrypt from 'bcryptjs';
 import { createSession } from '@/lib/auth-utils';
 import { cookies } from 'next/headers';
+import { checkRateLimit, getClientIp, createRateLimitKey } from '@/lib/server/rate-limiter';
 
 
 export async function POST(req: Request) {
   try {
+    const clientIp = getClientIp(req.headers);
+    const rate = checkRateLimit(createRateLimitKey(clientIp, 'forum-auth-login'), {
+      maxRequests: 10,
+      windowMs: 15 * 60 * 1000,
+    });
+    if (rate.isLimited) {
+      return NextResponse.json({ error: 'Too many login attempts. Please try again in 15 minutes.' }, { status: 429 });
+    }
+
     const { email, password } = await req.json();
 
-    if (!email || !password) {
+    if (!email || !password || typeof email !== 'string' || typeof password !== 'string') {
       return NextResponse.json({ error: 'Email and password are required' }, { status: 400 });
     }
 
-    const technician = await prisma.technician.findUnique({ where: { email } });
+    const normalizedEmail = email.trim().toLowerCase();
+    const technician = await prisma.technician.findUnique({ where: { email: normalizedEmail } });
     
     if (!technician || !technician.passwordHash) {
       return NextResponse.json({ error: 'Invalid credentials' }, { status: 401 });
@@ -30,18 +41,17 @@ export async function POST(req: Request) {
     }
 
     if (technician.requiresPasswordChange) {
-      // Create a short-lived session token just for password reset
       const resetToken = await createSession(technician.id, 'password_reset_pending');
       cookies().set('forum_reset_session', resetToken, {
         httpOnly: true,
         secure: process.env.NODE_ENV === 'production',
         sameSite: 'lax',
-        maxAge: 60 * 15 // 15 minutes
+        maxAge: 60 * 15,
+        path: '/',
       });
       return NextResponse.json({ success: true, requirePasswordChange: true });
     }
 
-    // Update their online presence
     await prisma.technician.update({
       where: { id: technician.id },
       data: { isOnline: true, lastSeen: new Date() }
@@ -53,7 +63,8 @@ export async function POST(req: Request) {
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
       sameSite: 'lax',
-      maxAge: 60 * 60 * 24 * 7 // 1 week
+      maxAge: 60 * 60 * 24 * 7,
+      path: '/',
     });
 
     return NextResponse.json({

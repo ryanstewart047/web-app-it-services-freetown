@@ -8,29 +8,24 @@ import {
 } from '@/lib/surprise-reveal-storage';
 import { DEFAULT_SURPRISE_SOUND_EFFECT, isSurpriseSoundEffect } from '@/lib/surprise-reveal-sounds';
 import { emailTemplates, sendEmail } from '@/lib/email';
+import { getTrustedAppUrl, validateSafeExternalUrl } from '@/lib/server/security';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
 
 const MAX_IMAGE_DATA_URL_BYTES = 8 * 1024 * 1024;
 
-function isImageUrl(value: string) {
-  if (value.startsWith('data:image/')) {
+async function isImageUrl(value: string) {
+  if (/^data:image\/(?:png|jpeg|jpg|webp|gif);base64,/i.test(value)) {
     const content = value.includes(',') ? value.split(',').pop() || '' : '';
     return Math.ceil((content.length * 3) / 4) <= MAX_IMAGE_DATA_URL_BYTES;
   }
 
-  try {
-    const url = new URL(value);
-    return url.protocol === 'https:' || url.protocol === 'http:';
-  } catch {
-    return false;
-  }
+  return (await validateSafeExternalUrl(value)) !== null;
 }
 
-function getPublicUrl(request: NextRequest, code: string) {
-  const origin = request.headers.get('origin') || request.nextUrl.origin;
-  return `${origin.replace(/\/$/, '')}/surprise/${code}`;
+function getPublicUrl(_request: NextRequest, code: string) {
+  return getTrustedAppUrl(`/surprise/${encodeURIComponent(code)}`);
 }
 
 export async function GET(request: NextRequest) {
@@ -68,8 +63,8 @@ export async function POST(request: NextRequest) {
     if (!achievement) {
       return NextResponse.json({ success: false, error: 'Add the achievement to reveal.' }, { status: 400 });
     }
-    if (!isImageUrl(imageUrl)) {
-      return NextResponse.json({ success: false, error: 'Upload a valid image or paste an image URL.' }, { status: 400 });
+    if (!(await isImageUrl(imageUrl))) {
+      return NextResponse.json({ success: false, error: 'Upload a valid raster image or paste a safe public image URL.' }, { status: 400 });
     }
     if (!isSurpriseSoundEffect(soundEffect)) {
       return NextResponse.json({ success: false, error: 'Choose a valid reveal sound.' }, { status: 400 });

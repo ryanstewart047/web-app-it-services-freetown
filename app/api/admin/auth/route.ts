@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import crypto from 'crypto';
-import { registerSessionToken, verifySessionToken, revokeSessionToken } from '@/lib/server/admin-session';
+import { createSignedAdminSessionToken, verifySessionToken, revokeSessionToken } from '@/lib/server/admin-session';
 import { get2FAConfig, createPending2FASession } from '@/lib/server/admin-2fa';
+import { safeCompareStrings } from '@/lib/server/security';
 
 export const dynamic = 'force-dynamic';
 
@@ -79,11 +80,8 @@ export async function POST(request: NextRequest) {
     // Hash the provided password
     const hashedPassword = hashPassword(password);
     
-    // Compare hashes (constant-time comparison)
-    const isValid = crypto.timingSafeEqual(
-      Buffer.from(hashedPassword),
-      Buffer.from(ADMIN_PASSWORD_HASH)
-    );
+    // Compare hashes (constant-time, length-safe comparison)
+    const isValid = safeCompareStrings(hashedPassword, ADMIN_PASSWORD_HASH);
     
     if (!isValid) {
       recordFailedAttempt(clientIp);
@@ -127,11 +125,9 @@ export async function POST(request: NextRequest) {
       });
     }
     
-    // If 2FA disabled, directly issue admin session
-    const sessionToken = crypto.randomBytes(32).toString('hex');
+    // If 2FA disabled, directly issue signed admin session
+    const sessionToken = createSignedAdminSessionToken(24 * 60 * 60 * 1000);
     const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000); // 24 hours
-    
-    registerSessionToken(sessionToken, expiresAt.getTime());
     
     const response = NextResponse.json({
       success: true,

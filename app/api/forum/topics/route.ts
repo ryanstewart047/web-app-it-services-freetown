@@ -3,13 +3,15 @@ import { NextResponse } from 'next/server';
 import { verifySession } from '@/lib/auth-utils';
 import { fetchForumTopics, createForumTopic } from '@/lib/github-forum-storage';
 import { cookies } from 'next/headers';
-
-
+import { sanitizeHtmlContent } from '@/lib/server/security';
 
 export async function GET() {
   try {
     const topics = await fetchForumTopics();
-    return NextResponse.json(topics);
+    const safeTopics = Array.isArray(topics)
+      ? topics.map((t: any) => ({ ...t, content: sanitizeHtmlContent(t.content) }))
+      : [];
+    return NextResponse.json(safeTopics);
   } catch (error) {
     return NextResponse.json({ error: 'Failed to fetch topics' }, { status: 500 });
   }
@@ -34,7 +36,7 @@ export async function POST(req: Request) {
 
     const maxImages = images?.slice(0, 2) || []; // Cap at 2 photos
 
-    const result = await createForumTopic(title, content, user.name, maxImages, category);
+    const result = await createForumTopic(title, sanitizeHtmlContent(content), user.name, maxImages, category);
 
     if (result.success) {
        return NextResponse.json({ success: true, id: result.id });

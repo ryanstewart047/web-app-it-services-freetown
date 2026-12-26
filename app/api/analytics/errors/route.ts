@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { requireAdmin } from '@/lib/admin-guard';
 
 interface ErrorRecord {
   id: string;
@@ -26,7 +27,10 @@ const errorAnalytics: ErrorAnalyticsState = {
   affectedUsers: new Map(),
 };
 
-export async function GET() {
+export async function GET(request: NextRequest) {
+  const authError = requireAdmin(request);
+  if (authError) return authError;
+
   try {
     const totalErrors = errorAnalytics.errors.length;
   const resolvedErrors = errorAnalytics.errors.filter((error) => error.status === 'resolved').length;

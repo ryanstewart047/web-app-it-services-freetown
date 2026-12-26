@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { hasAdminSession } from '@/lib/server/admin-session';
+import { verifyCapabilityToken } from '@/lib/server/security';
 
 export const dynamic = 'force-dynamic';
 
@@ -9,8 +11,7 @@ export async function GET(
 ) {
   try {
     const { orderNumber } = params;
-    
-    console.log('[Order API] Fetching order:', orderNumber);
+    const token = new URL(request.url).searchParams.get('token');
 
     const order = await prisma.order.findUnique({
       where: { orderNumber },
@@ -20,12 +21,7 @@ export async function GET(
             product: {
               select: {
                 name: true,
-                images: {
-                  take: 1,
-                  orderBy: {
-                    order: 'asc'
-                  }
-                }
+                images: { take: 1, orderBy: { order: 'asc' } }
               }
             }
           }
@@ -34,16 +30,30 @@ export async function GET(
     });
 
     if (!order) {
-      console.error('[Order API] Order not found:', orderNumber);
+      return NextResponse.json({ error: 'Order not found' }, { status: 404 });
+    }
+
+    const authorized =
+      hasAdminSession(request) ||
+      verifyCapabilityToken('order-receipt', order.orderNumber, token);
+
+    if (!authorized) {
       return NextResponse.json(
-        { error: 'Order not found' },
-        { status: 404 }
+        { error: 'Unauthorized: a valid receipt token or admin session is required to view full order details.' },
+        { status: 401 }
       );
     }
 
-    // Transform the data to include image URL
-    const transformedOrder = {
-      ...order,
+    // Never expose raw internal notes (which may contain legacy license keys) unless admin
+    const safeOrder = hasAdminSession(request)
+      ? order
+      : {
+          ...order,
+          notes: undefined,
+        };
+
+    return NextResponse.json({
+      ...safeOrder,
       items: order.items.map(item => ({
         ...item,
         product: {
@@ -51,15 +61,9 @@ export async function GET(
           image: item.product.images[0]?.url || '/placeholder-product.jpg'
         }
       }))
-    };
-
-    console.log('[Order API] Order found successfully');
-    return NextResponse.json(transformedOrder);
+    });
   } catch (error) {
     console.error('[Order API] Error fetching order:', error);
-    return NextResponse.json(
-      { error: 'Failed to fetch order' },
-      { status: 500 }
-    );
+    return NextResponse.json({ error: 'Failed to fetch order' }, { status: 500 });
   }
 }

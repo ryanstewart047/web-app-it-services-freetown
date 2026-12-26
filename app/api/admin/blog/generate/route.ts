@@ -1,19 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { hasAdminSession } from '@/lib/server/admin-session';
+import { canRunProtectedAutomation } from '@/lib/server/admin-session';
 import { investigateAndGenerateStory } from '@/lib/server/blog-ai-investigator';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60; // Max allowed execution time for Vercel/serverless
 
 export async function POST(request: NextRequest) {
-  // Check admin session, or allow dev environment
-  const isAdmin = hasAdminSession(request);
-  if (!isAdmin && process.env.NODE_ENV === 'production') {
-    // If not authenticated via admin_session cookie, check if authorization header is present
-    const authHeader = request.headers.get('authorization');
-    if (!authHeader) {
-      return NextResponse.json({ error: 'Unauthorized: Admin session required' }, { status: 401 });
-    }
+  if (!canRunProtectedAutomation(request)) {
+    return NextResponse.json({ error: 'Unauthorized: Admin session required' }, { status: 401 });
   }
 
   try {

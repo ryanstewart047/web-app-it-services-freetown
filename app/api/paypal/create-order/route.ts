@@ -14,13 +14,16 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
     const { planId = 'single', code = '', recipientName = 'Celebrant', customerEmail = '' } = body;
 
-    const plan = PLAN_AMOUNTS[planId] || PLAN_AMOUNTS.single;
+    const plan = typeof planId === 'string' ? PLAN_AMOUNTS[planId] : undefined;
+    if (!plan) {
+      return NextResponse.json({ success: false, error: 'Invalid plan selected.' }, { status: 400 });
+    }
 
     const order = await createPayPalOrder({
       amount: plan.amount,
       currency: 'USD',
-      description: `${plan.name} for ${recipientName}`,
-      referenceId: code || `ORDER-${Date.now()}`,
+      description: `${plan.name} for ${String(recipientName).slice(0, 60)}`,
+      referenceId: typeof code === 'string' && code.trim() ? code.trim() : `ORDER-${Date.now()}`,
       customerEmail: customerEmail || undefined,
     });
 

@@ -1,62 +1,76 @@
 import crypto from 'crypto';
 import { NextRequest } from 'next/server';
+import { getServerSigningSecret, safeCompareStrings } from '@/lib/server/security';
 
-// Server-side issued admin tokens registry
-const issuedTokens = new Map<string, number>(); // token -> expiry timestamp
-// Revoked tokens (for explicit logout tracking within this instance)
+const SESSION_PREFIX = 'adm1';
+
+// In-memory revocation registry (also checks HMAC expiry and signature for multi-instance safety)
 const revokedTokens = new Set<string>();
 
-function safeCompare(value: string, expected: string): boolean {
-  const valueBuffer = Buffer.from(value);
-  const expectedBuffer = Buffer.from(expected);
-  if (valueBuffer.length !== expectedBuffer.length) {
-    return false;
-  }
-  return crypto.timingSafeEqual(valueBuffer, expectedBuffer);
+function signAdminPayload(nonceHex: string, expMsHex: string): string {
+  return crypto
+    .createHmac('sha256', getServerSigningSecret())
+    .update(`admin-session:v1:${nonceHex}:${expMsHex}`)
+    .digest('hex');
 }
 
-export function cleanupExpiredTokens() {
-  const now = Date.now();
-  Array.from(issuedTokens.entries()).forEach(([token, expiry]) => {
-    if (now > expiry) {
-      issuedTokens.delete(token);
-    }
-  });
+/**
+ * Issues a signed stateless admin session token: `<nonceHex>.<expMsHex>.<sigHex>`.
+ */
+export function createSignedAdminSessionToken(ttlMs = 24 * 60 * 60 * 1000): string {
+  const nonceHex = crypto.randomBytes(16).toString('hex');
+  const expMsHex = (Date.now() + ttlMs).toString(16);
+  const sigHex = signAdminPayload(nonceHex, expMsHex);
+  return `${SESSION_PREFIX}.${nonceHex}.${expMsHex}.${sigHex}`;
 }
 
-export function registerSessionToken(token: string, expiresAt: number) {
-  cleanupExpiredTokens();
-  issuedTokens.set(token, expiresAt);
+export function registerSessionToken(_token: string, _expiresAt: number) {
+  // Tokens are self-contained and HMAC-signed; explicit registration kept for compatibility.
 }
 
+/**
+ * Verifies an admin_session cookie cryptographically.
+ * Rejects forged arbitrary 64-char hex strings and expired/revoked tokens.
+ */
 export function verifySessionToken(token: string): boolean {
-  if (!token || !/^[a-f0-9]{64}$/.test(token)) {
+  if (!token || typeof token !== 'string') {
     return false;
   }
-  // Explicitly revoked (logout)
   if (revokedTokens.has(token)) {
     return false;
   }
-  const expiry = issuedTokens.get(token);
-  // If found and expired, reject
-  if (expiry && Date.now() > expiry) {
-    issuedTokens.delete(token);
+
+  const parts = token.split('.');
+  if (parts.length !== 4 || parts[0] !== SESSION_PREFIX) {
     return false;
   }
-  // If not in map (serverless cold-start) but token format is valid and not revoked,
-  // accept it — the cookie itself is our source of truth in serverless environments.
-  return true;
+
+  const [, nonceHex, expMsHex, sigHex] = parts;
+  if (!/^[a-f0-9]{32}$/.test(nonceHex) || !/^[a-f0-9]{8,16}$/.test(expMsHex) || !/^[a-f0-9]{64}$/.test(sigHex)) {
+    return false;
+  }
+
+  const expMs = parseInt(expMsHex, 16);
+  if (!Number.isFinite(expMs) || Date.now() > expMs) {
+    return false;
+  }
+
+  const expectedSig = signAdminPayload(nonceHex, expMsHex);
+  return safeCompareStrings(sigHex, expectedSig);
 }
 
 export function revokeSessionToken(token: string) {
   if (token) {
-    issuedTokens.delete(token);
     revokedTokens.add(token);
+    if (revokedTokens.size > 5000) {
+      const oldest = revokedTokens.values().next().value;
+      if (oldest) revokedTokens.delete(oldest);
+    }
   }
 }
 
 /**
- * Checks if the request has a valid admin_session cookie
+ * Checks if the request has a cryptographically valid admin_session cookie.
  */
 export function hasAdminSession(request: NextRequest): boolean {
   const sessionToken = request.cookies.get('admin_session')?.value;
@@ -76,14 +90,14 @@ export function hasCronSecret(request: NextRequest): boolean {
   const queryToken = request.nextUrl?.searchParams?.get('secret') || '';
 
   return (
-    (bearerToken.length > 0 && safeCompare(bearerToken, cronSecret)) ||
-    (queryToken.length > 0 && safeCompare(queryToken, cronSecret))
+    (bearerToken.length > 0 && safeCompareStrings(bearerToken, cronSecret)) ||
+    (queryToken.length > 0 && safeCompareStrings(queryToken, cronSecret))
   );
 }
 
 /**
  * Vercel Cron invokes scheduled endpoints with `User-Agent: vercel-cron/1.0` and `x-vercel-cron: 1`.
- * Only accepts that signal when `CRON_SECRET` is not configured, OR alongside a valid `CRON_SECRET`.
+ * Only accepts that signal when `CRON_SECRET` is not configured.
  */
 export function hasVercelCronTrigger(request: NextRequest): boolean {
   const ua = request.headers.get('user-agent') || '';
@@ -93,7 +107,7 @@ export function hasVercelCronTrigger(request: NextRequest): boolean {
 
 /**
  * Checks if the request is authorized for protected automation/cron tasks:
- * - Active admin session cookie (manual triggers from the Admin UI)
+ * - Valid signed admin_session cookie (manual triggers from the Admin UI)
  * - Matching CRON_SECRET (Bearer header or ?secret=)
  * - Official Vercel Cron request (`vercel-cron/1.0` / `x-vercel-cron: 1`) when CRON_SECRET is unset
  */

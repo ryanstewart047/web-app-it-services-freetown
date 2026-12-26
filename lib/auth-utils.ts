@@ -4,10 +4,11 @@
  */
 
 import { SignJWT, jwtVerify } from 'jose';
+import { getServerSigningSecret } from '@/lib/server/security';
 
-const JWT_SECRET = new TextEncoder().encode(
-  process.env.JWT_SECRET || 'your-secret-key-change-this-in-production'
-);
+function getJwtSecretBytes(): Uint8Array {
+  return new TextEncoder().encode(process.env.JWT_SECRET || getServerSigningSecret());
+}
 
 export interface SessionPayload {
   userId: string;
@@ -24,7 +25,7 @@ export async function createSession(userId: string, role: string = 'admin'): Pro
     .setProtectedHeader({ alg: 'HS256' })
     .setIssuedAt()
     .setExpirationTime('24h')
-    .sign(JWT_SECRET);
+    .sign(getJwtSecretBytes());
 
   return token;
 }
@@ -34,7 +35,7 @@ export async function createSession(userId: string, role: string = 'admin'): Pro
  */
 export async function verifySession(token: string): Promise<SessionPayload | null> {
   try {
-    const verified = await jwtVerify(token, JWT_SECRET);
+    const verified = await jwtVerify(token, getJwtSecretBytes());
     const payload = verified.payload as unknown as SessionPayload;
     return payload;
   } catch (error) {

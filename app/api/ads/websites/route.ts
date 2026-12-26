@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { requireAdmin } from '@/lib/admin-guard';
 
 export const dynamic = 'force-dynamic';
 
@@ -17,6 +18,9 @@ function normalizeDomain(input: string): string {
 
 // GET /api/ads/websites - list all connected domains, their stats, and per-ad overrides
 export async function GET(request: NextRequest) {
+  const authError = requireAdmin(request);
+  if (authError) return authError;
+
   try {
     const placements = await prisma.adWebsitePlacement.findMany({
       orderBy: { updatedAt: 'desc' }
@@ -106,6 +110,9 @@ export async function GET(request: NextRequest) {
 
 // POST /api/ads/websites - manually register or configure a domain
 export async function POST(request: NextRequest) {
+  const authError = requireAdmin(request);
+  if (authError) return authError;
+
   try {
     const body = await request.json();
     const domain = normalizeDomain(body.domain);
@@ -138,6 +145,9 @@ export async function POST(request: NextRequest) {
 
 // PUT /api/ads/websites - toggle global or per-ad status for a domain
 export async function PUT(request: NextRequest) {
+  const authError = requireAdmin(request);
+  if (authError) return authError;
+
   try {
     const body = await request.json();
     const domain = normalizeDomain(body.domain);
@@ -238,6 +248,9 @@ export async function PUT(request: NextRequest) {
 
 // DELETE /api/ads/websites - remove a domain and its rules
 export async function DELETE(request: NextRequest) {
+  const authError = requireAdmin(request);
+  if (authError) return authError;
+
   try {
     const { searchParams } = new URL(request.url);
     const domain = normalizeDomain(searchParams.get('domain') || '');

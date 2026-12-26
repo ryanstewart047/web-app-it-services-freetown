@@ -1,5 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { hasAdminSession } from '@/lib/server/admin-session';
+import { safeCompareStrings, validateSafeExternalUrl } from '@/lib/server/security';
+
+function isAuthorizedMadinaAdmin(request: NextRequest, suppliedKey?: string | null): boolean {
+  if (hasAdminSession(request)) return true;
+  const expectedKey = process.env.MADINA_ADMIN_KEY || 'madina2025bridge';
+  return Boolean(suppliedKey && safeCompareStrings(suppliedKey, expectedKey));
+}
 
 // GET - Fetch all project photos
 export async function GET() {
@@ -15,19 +23,27 @@ export async function GET() {
   }
 }
 
-// POST - Add a new project photo (admin)
+// POST - Add a new project photo (admin only)
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
-    const { imageUrl, caption, adminKey } = body;
+    const { imageUrl, caption, adminKey, verifyOnly } = body;
 
-    // Simple admin key check
-    if (adminKey !== 'madina2025bridge') {
+    if (!isAuthorizedMadinaAdmin(request, typeof adminKey === 'string' ? adminKey : null)) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    if (!imageUrl) {
+    if (verifyOnly) {
+      return NextResponse.json({ ok: true });
+    }
+
+    if (!imageUrl || typeof imageUrl !== 'string') {
       return NextResponse.json({ error: 'Image URL is required' }, { status: 400 });
+    }
+
+    const validUrl = await validateSafeExternalUrl(imageUrl, { skipDnsLookup: true });
+    if (!validUrl) {
+      return NextResponse.json({ error: 'Invalid image URL' }, { status: 400 });
     }
 
     const photo = await prisma.projectPhoto.create({
@@ -49,9 +65,9 @@ export async function DELETE(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
     const id = searchParams.get('id');
-    const adminKey = searchParams.get('adminKey');
+    const adminKey = request.headers.get('x-admin-key') || searchParams.get('adminKey');
 
-    if (adminKey !== 'madina2025bridge') {
+    if (!isAuthorizedMadinaAdmin(request, adminKey)) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 

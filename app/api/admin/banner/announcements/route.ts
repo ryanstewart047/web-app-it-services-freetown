@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { hasAdminSession } from '@/lib/server/admin-session';
 import {
   getSavedAnnouncements,
   saveAnnouncement,
@@ -10,8 +11,7 @@ import {
 export const dynamic = 'force-dynamic';
 
 function checkAuth(request: NextRequest): boolean {
-  const sessionToken = request.cookies.get('admin_session')?.value;
-  return Boolean(sessionToken);
+  return hasAdminSession(request);
 }
 
 // GET /api/admin/banner/announcements - Fetch all saved announcements

@@ -1,5 +1,6 @@
-import { NextResponse } from 'next/server'
+import { NextRequest, NextResponse } from 'next/server'
 import { createOffer, updateOffer, deactivateOffer, getOfferForAdmin } from '@/lib/offer-storage'
+import { requireAdmin } from '@/lib/admin-guard'
 
 export const dynamic = 'force-dynamic'
 
@@ -9,7 +10,10 @@ function clampOfferNumber(value: unknown, min: number, max: number, fallback: nu
   return Math.min(max, Math.max(min, numericValue))
 }
 
-export async function POST(request: Request) {
+export async function POST(request: NextRequest) {
+  const authError = requireAdmin(request)
+  if (authError) return authError
+
   try {
     console.log('[Offer Manage] Starting offer save...')
     const {
@@ -164,7 +168,10 @@ export async function POST(request: Request) {
   }
 }
 
-export async function DELETE() {
+export async function DELETE(request: NextRequest) {
+  const authError = requireAdmin(request)
+  if (authError) return authError
+
   try {
     const success = await deactivateOffer()
 

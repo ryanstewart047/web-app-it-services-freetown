@@ -1,11 +1,13 @@
 import { prisma } from '@/lib/prisma';
 import { NextRequest, NextResponse } from 'next/server'
-import { PrismaClient } from '@prisma/client'
 import { captureEmailLead } from '@/lib/email-leads'
+import { requireAdmin } from '@/lib/admin-guard'
 
-
-// GET all receipts
+// GET all receipts (ADMIN ONLY)
 export async function GET(request: NextRequest) {
+  const authError = requireAdmin(request)
+  if (authError) return authError
+
   try {
     const { searchParams } = new URL(request.url)
     const search = searchParams.get('search')
@@ -42,8 +44,11 @@ export async function GET(request: NextRequest) {
   }
 }
 
-// POST create new receipt
+// POST create new receipt (ADMIN ONLY)
 export async function POST(request: NextRequest) {
+  const authError = requireAdmin(request)
+  if (authError) return authError
+
   try {
     const data = await request.json()
     
@@ -115,8 +120,11 @@ export async function POST(request: NextRequest) {
   }
 }
 
-// DELETE a receipt
+// DELETE a receipt (ADMIN ONLY)
 export async function DELETE(request: NextRequest) {
+  const authError = requireAdmin(request)
+  if (authError) return authError
+
   try {
     const { searchParams } = new URL(request.url)
     const receiptNumber = searchParams.get('receiptNumber')

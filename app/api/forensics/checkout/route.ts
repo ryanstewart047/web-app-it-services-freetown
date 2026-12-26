@@ -1,8 +1,11 @@
+import crypto from 'crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { sendEmail } from '@/lib/email';
 import { sanitizeText } from '@/lib/admin-guard';
 import Stripe from 'stripe';
+import { checkRateLimit, createRateLimitKey, getClientIp } from '@/lib/server/rate-limiter';
+import { generateSecureLicenseKey, issueForensicsLicense } from '@/lib/server/forensics-license';
 
 export const dynamic = 'force-dynamic';
 
@@ -136,6 +139,18 @@ function validateCvc(cvc: string, expectedLength: number = 3): { valid: boolean;
 
 export async function POST(request: NextRequest) {
   try {
+    const clientIp = getClientIp(request.headers);
+    const rate = checkRateLimit(createRateLimitKey(clientIp, 'forensics-checkout'), {
+      maxRequests: 5,
+      windowMs: 15 * 60 * 1000,
+    });
+    if (rate.isLimited) {
+      return NextResponse.json(
+        { error: 'Too many payment attempts. Please wait 15 minutes before trying again.' },
+        { status: 429 }
+      );
+    }
+
     const body = await request.json();
     const {
       planId,
@@ -189,16 +204,18 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Please enter a valid billing postal or ZIP code.' }, { status: 400 });
     }
 
-    // 6. Determine Plan Pricing
-    let planTitle = 'ForensicLens Pro Monthly';
-    let amount = 4.99;
-    if (planId === 'lifetime') {
-      planTitle = 'ForensicLens Pro Founder Lifetime';
-      amount = 39.0;
-    } else if (planId === 'single') {
-      planTitle = 'ForensicLens Quick Audit Pack';
-      amount = 1.99;
+    // 6. Strict Plan Pricing Lookup (no silent default on unknown planId)
+    const PLANS: Record<string, { title: string; amount: number; ttlDays: number | null }> = {
+      single: { title: 'ForensicLens Quick Audit Pack', amount: 1.99, ttlDays: 7 },
+      monthly: { title: 'ForensicLens Pro Monthly', amount: 4.99, ttlDays: 31 },
+      lifetime: { title: 'ForensicLens Pro Founder Lifetime', amount: 39.0, ttlDays: null },
+    };
+    const planConfig = typeof planId === 'string' ? PLANS[planId] : undefined;
+    if (!planConfig) {
+      return NextResponse.json({ error: 'Invalid subscription plan selected.' }, { status: 400 });
     }
+    const planTitle = planConfig.title;
+    const amount = planConfig.amount;
 
     // 7. Live Bank Authorization & Sufficient Funds Verification
     const stripeKey = process.env.STRIPE_SECRET_KEY;
@@ -280,15 +297,22 @@ export async function POST(request: NextRequest) {
       }, { status: 500 });
     }
 
-    // 8. Generate Production License Key (Only reached AFTER all validations & bank approval pass!)
-    const seg1 = Math.random().toString(36).substring(2, 6).toUpperCase();
-    const seg2 = Math.random().toString(36).substring(2, 6).toUpperCase();
-    const seg3 = Math.random().toString(36).substring(2, 6).toUpperCase();
-    const licenseKey = `BTFL-PRO-${seg1}-${seg2}-${seg3}`;
+    // 8. Generate CSPRNG License Key & Persist in ForensicsLicense + Order
+    const licenseKey = generateSecureLicenseKey('BTFL-PRO');
+    const orderNumber = `FL-${Date.now().toString().slice(-6)}-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
+    const expiresAt = planConfig.ttlDays ? new Date(Date.now() + planConfig.ttlDays * 24 * 60 * 60 * 1000) : null;
 
-    const orderNumber = `FL-${Date.now().toString().slice(-6)}-${Math.random().toString(36).substring(2, 6).toUpperCase()}`;
+    await issueForensicsLicense({
+      licenseKey,
+      planId,
+      planTitle,
+      tier: 'pro',
+      customerEmail: sanitizeText(customerEmail),
+      orderNumber,
+      expiresAt,
+    });
 
-    // 9. Record Verified Order in Database
+    // 9. Record Verified Order in Database (never store card expiry or license secret in notes)
     try {
       if (prisma.order) {
         await prisma.order.create({
@@ -305,7 +329,7 @@ export async function POST(request: NextRequest) {
             paymentMethod: `${cardBrandInfo.brand} ending in ${cleanCard.slice(-4)}`,
             paymentStatus: 'PAID',
             orderStatus: 'COMPLETED',
-            notes: `Verified Bank Charge: $${amount.toFixed(2)}. ForensicLens License Key: ${licenseKey} (Exp: ${cardExpiry})`,
+            notes: `Verified Bank Charge: $${amount.toFixed(2)} (${planTitle}).`,
           },
         }).catch((dbErr) => {
           console.warn('[Forensics Order DB Warning]', dbErr?.message);

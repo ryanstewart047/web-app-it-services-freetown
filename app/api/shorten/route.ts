@@ -1,14 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { normalizeShortUrlRecord, readShortUrlMap, writeShortUrlMap, type ShortUrlMetadata } from '@/lib/short-url-storage';
 import { cleanSocialShareDestination } from '@/lib/social-share-url';
+import { hasAdminSession } from '@/lib/server/admin-session';
+import { getTrustedAppUrl } from '@/lib/server/security';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
-
-function hasAdminSession(request: NextRequest) {
-  const sessionToken = request.cookies.get('admin_session')?.value;
-  return Boolean(sessionToken && /^[a-f0-9]{64}$/.test(sessionToken));
-}
 
 function generateShortCodePrefix(url: string): string {
   // Extract product slug from marketplace URL
@@ -97,10 +94,8 @@ export async function POST(request: NextRequest) {
     }
     await writeShortUrlMap(urlMap);
     
-    // Create short URL (using request origin or env)
-    const origin = request.headers.get('origin') || request.nextUrl.origin;
-    const baseUrl = origin || process.env.NEXT_PUBLIC_BASE_URL || process.env.NEXT_PUBLIC_SITE_URL || 'https://www.itservicesfreetown.com';
-    const shortUrl = `${baseUrl}/s/${shortCode}`;
+    // Create short URL using canonical app origin
+    const shortUrl = getTrustedAppUrl(`/s/${shortCode}`);
     
     console.log(`Created short URL: ${shortUrl} -> ${url}`);
     

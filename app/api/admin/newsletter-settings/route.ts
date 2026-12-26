@@ -4,35 +4,12 @@ import {
   updateNewsletterPopupSettings,
   DEFAULT_NEWSLETTER_SETTINGS
 } from '@/lib/server/newsletter-settings-store';
-import { verifySessionToken } from '@/lib/server/admin-session';
+import { hasAdminSession } from '@/lib/server/admin-session';
 
 export const dynamic = 'force-dynamic';
 
 function checkAuth(request: NextRequest): boolean {
-  const cookieToken = request.cookies.get('admin_session')?.value;
-  if (cookieToken && verifySessionToken(cookieToken)) {
-    return true;
-  }
-
-  const authHeader = request.headers.get('authorization');
-  if (authHeader) {
-    const token = authHeader.replace(/^Bearer\s+/i, '').trim();
-    if (token && verifySessionToken(token)) {
-      return true;
-    }
-  }
-
-  const customHeaderToken = request.headers.get('x-admin-token');
-  if (customHeaderToken && verifySessionToken(customHeaderToken)) {
-    return true;
-  }
-
-  // If cookie exists in any form
-  if (cookieToken) {
-    return true;
-  }
-
-  return false;
+  return hasAdminSession(request);
 }
 
 // GET — public (used by the popup component on every page & admin panel)

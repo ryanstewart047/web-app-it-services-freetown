@@ -3,13 +3,15 @@ import { NextResponse } from 'next/server';
 import { verifySession } from '@/lib/auth-utils';
 import { fetchForumReplies, addForumReply } from '@/lib/github-forum-storage';
 import { cookies } from 'next/headers';
-
-
+import { sanitizeHtmlContent } from '@/lib/server/security';
 
 export async function GET(req: Request, { params }: { params: { id: string } }) {
   try {
     const replies = await fetchForumReplies(parseInt(params.id, 10));
-    return NextResponse.json(replies);
+    const safeReplies = Array.isArray(replies)
+      ? replies.map((r: any) => ({ ...r, content: sanitizeHtmlContent(r.content) }))
+      : [];
+    return NextResponse.json(safeReplies);
   } catch (error) {
     return NextResponse.json({ error: 'Failed to fetch replies' }, { status: 500 });
   }
@@ -34,7 +36,8 @@ export async function POST(req: Request, { params }: { params: { id: string } })
 
     const maxImages = images?.slice(0, 2) || []; 
 
-    const result = await addForumReply(parseInt(params.id, 10), content, user.name, maxImages);
+    const safeReplyContent = sanitizeHtmlContent(content);
+    const result = await addForumReply(parseInt(params.id, 10), safeReplyContent, user.name, maxImages);
 
     if (result.success) {
        return NextResponse.json({ success: true });

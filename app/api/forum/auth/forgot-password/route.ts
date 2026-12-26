@@ -4,22 +4,40 @@ import { NextResponse } from 'next/server';
 import crypto from 'crypto';
 import nodemailer from 'nodemailer';
 import bcrypt from 'bcryptjs';
+import { checkRateLimit, getClientIp, createRateLimitKey } from '@/lib/server/rate-limiter';
+import { escapeHtml, getTrustedAppUrl } from '@/lib/server/security';
 
 
 export async function POST(req: Request) {
   try {
+    const clientIp = getClientIp(req.headers);
+    const rate = checkRateLimit(createRateLimitKey(clientIp, 'forum-forgot-password'), {
+      maxRequests: 3,
+      windowMs: 15 * 60 * 1000,
+    });
+    if (rate.isLimited) {
+      return NextResponse.json({ error: 'Too many password reset requests. Please try again later.' }, { status: 429 });
+    }
+
     const { email } = await req.json();
 
     if (!email || typeof email !== 'string') {
       return NextResponse.json({ error: 'Email address is required.' }, { status: 400 });
     }
 
-    // Check if email exists in the database
+    const normalizedEmail = email.toLowerCase().trim();
+    const emailRate = checkRateLimit(createRateLimitKey(normalizedEmail, 'forum-forgot-password-email'), {
+      maxRequests: 2,
+      windowMs: 15 * 60 * 1000,
+    });
+    if (emailRate.isLimited) {
+      return NextResponse.json({ error: 'A reset email was recently sent. Please check your inbox or wait 15 minutes.' }, { status: 429 });
+    }
+
     const technician = await prisma.technician.findUnique({
-      where: { email: email.toLowerCase().trim() }
+      where: { email: normalizedEmail }
     });
 
-    // Only proceed with sending if the account actually exists
     if (!technician) {
       return NextResponse.json({ error: 'Email not found in our database.' }, { status: 404 });
     }
@@ -27,17 +45,15 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'Account is deactivated. Contact admin.' }, { status: 403 });
     }
 
-    // Generate a secure temporary password
-    const temporaryPassword = crypto.randomBytes(6).toString('hex'); // 12‑char hex
+    // Generate cryptographically strong temporary password (16 chars base64url ~96 bits)
+    const temporaryPassword = crypto.randomBytes(12).toString('base64url');
     const passwordHash = await bcrypt.hash(temporaryPassword, 10);
 
-    // Flag the account for mandatory password change
     await prisma.technician.update({
       where: { id: technician.id },
       data: { passwordHash, requiresPasswordChange: true },
     });
 
-    // Send the temporary password by email
     try {
       const transporter = nodemailer.createTransport({
         host: process.env.SMTP_HOST || 'smtp.gmail.com',
@@ -49,8 +65,9 @@ export async function POST(req: Request) {
         },
       });
 
-      const frontendUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://itservicesfreetown.com';
-      const loginUrl = `${frontendUrl}/forum/auth/login`;
+      const loginUrl = getTrustedAppUrl('/forum/auth/login');
+      const safeTechName = escapeHtml(technician.name);
+      const safeTechEmail = escapeHtml(technician.email);
 
       await transporter.sendMail({
         from: `"BridgeTech IT Services" <${process.env.SMTP_USER}>`,
@@ -63,8 +80,8 @@ export async function POST(req: Request) {
               <p style="color: #93c5fd; margin: 6px 0 0; font-size: 13px; letter-spacing: 0.05em;">SL Tech Stack Forum</p>
             </div>
             <div style="padding: 30px; border: 1px solid #eee; border-top: none; border-radius: 0 0 8px 8px;">
-              <h2 style="margin-top:0;">Hello ${technician.name},</h2>
-              <p>We received a request to reset the password for your account registered with <strong>${technician.email}</strong>.</p>
+              <h2 style="margin-top:0;">Hello ${safeTechName},</h2>
+              <p>We received a request to reset the password for your account registered with <strong>${safeTechEmail}</strong>.</p>
               <p>Your one-time temporary password is below:</p>
 
               <div style="background-color: #f0f4ff; padding: 20px; border-radius: 8px; margin: 24px 0; border: 1px solid #c7d2fe; text-align: center;">
@@ -96,7 +113,6 @@ export async function POST(req: Request) {
       });
     } catch (emailError) {
       console.error('Failed to send forgot-password email:', emailError);
-      // Still return success (password was reset in DB) – user can contact admin if email fails
     }
 
     return NextResponse.json({ success: true });

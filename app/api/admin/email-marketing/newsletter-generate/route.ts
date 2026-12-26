@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { generateNewsletterIssue } from '@/lib/server/email-ai-generator'
+import { canRunProtectedAutomation } from '@/lib/server/admin-session'
 
 const DEFAULT_TOPICS = [
   "5 Essential Tips to Keep Your Laptop from Overheating in Freetown's Heat",
@@ -14,9 +15,7 @@ const DEFAULT_TOPICS = [
 ]
 
 function checkAuth(request: NextRequest): boolean {
-  const sessionToken = request.cookies.get('admin_session')?.value
-  const authHeader = request.headers.get('authorization') || request.headers.get('x-admin-token')
-  return Boolean(sessionToken || authHeader)
+  return canRunProtectedAutomation(request)
 }
 
 export async function POST(request: NextRequest) {

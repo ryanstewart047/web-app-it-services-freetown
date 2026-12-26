@@ -6,12 +6,13 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
     const { code, email, subtotal } = body;
 
-    if (!code || subtotal === undefined) {
-      return NextResponse.json({ error: 'Missing required parameters' }, { status: 400 });
+    const numericSubtotal = Number(subtotal);
+    if (!code || typeof code !== 'string' || !Number.isFinite(numericSubtotal) || numericSubtotal < 0) {
+      return NextResponse.json({ error: 'Missing or invalid parameters' }, { status: 400 });
     }
 
     const discountCode = await prisma.discountCode.findUnique({
-      where: { code: code.toUpperCase() }
+      where: { code: code.trim().toUpperCase() }
     });
 
     if (!discountCode) {
@@ -26,23 +27,25 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'This discount code has expired' }, { status: 400 });
     }
 
-    if (discountCode.usageLimit && discountCode.timesUsed >= discountCode.usageLimit) {
+    if (discountCode.usageLimit !== null && discountCode.timesUsed >= discountCode.usageLimit) {
       return NextResponse.json({ error: 'This discount code has reached its usage limit' }, { status: 400 });
     }
 
-    if (discountCode.specificEmail && email && discountCode.specificEmail.toLowerCase() !== email.toLowerCase()) {
-      return NextResponse.json({ error: 'This discount code is not valid for your email address' }, { status: 400 });
+    if (discountCode.specificEmail) {
+      if (!email || typeof email !== 'string' || discountCode.specificEmail.toLowerCase() !== email.trim().toLowerCase()) {
+        return NextResponse.json({ error: 'This discount code is restricted to a specific email address. Enter your matching email first.' }, { status: 400 });
+      }
     }
 
     let calculatedDiscount = 0;
     if (discountCode.discountType === 'percentage') {
-      calculatedDiscount = (subtotal * discountCode.discountAmount) / 100;
+      const pct = Math.min(100, Math.max(0, Number(discountCode.discountAmount)));
+      calculatedDiscount = (numericSubtotal * pct) / 100;
     } else if (discountCode.discountType === 'fixed') {
-      calculatedDiscount = discountCode.discountAmount;
+      calculatedDiscount = Math.max(0, Number(discountCode.discountAmount));
     }
 
-    // Ensure discount doesn't exceed subtotal
-    calculatedDiscount = Math.min(calculatedDiscount, subtotal);
+    calculatedDiscount = Math.max(0, Math.min(calculatedDiscount, numericSubtotal));
 
     return NextResponse.json({
       valid: true,

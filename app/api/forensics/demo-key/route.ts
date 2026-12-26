@@ -1,21 +1,40 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { generateSecureLicenseKey, issueForensicsLicense } from '@/lib/server/forensics-license';
+import { checkRateLimit, createRateLimitKey, getClientIp } from '@/lib/server/rate-limiter';
 
 export const dynamic = 'force-dynamic';
 
 export async function POST(request: NextRequest) {
-  return generateDemoKey();
+  return generateDemoKey(request);
 }
 
 export async function GET(request: NextRequest) {
-  return generateDemoKey();
+  return generateDemoKey(request);
 }
 
-function generateDemoKey() {
-  const randomSegment = Math.random().toString(36).substring(2, 6).toUpperCase();
-  const randomSegment2 = Math.random().toString(36).substring(2, 6).toUpperCase();
-  const demoKey = `BTFL-PRO-DEMO-${randomSegment}-${randomSegment2}`;
+async function generateDemoKey(request: NextRequest) {
+  const ip = getClientIp(request.headers);
+  const limit = checkRateLimit(createRateLimitKey(ip, 'forensics-demo-key'), {
+    maxRequests: 3,
+    windowMs: 24 * 60 * 60 * 1000,
+  });
+  if (limit.isLimited) {
+    return NextResponse.json(
+      { success: false, error: 'Demo key limit reached for today. Please purchase a license or retry tomorrow.' },
+      { status: 429 }
+    );
+  }
 
-  const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(); // 24 hours validity
+  const expiresAtDate = new Date(Date.now() + 24 * 60 * 60 * 1000);
+  const demoKey = generateSecureLicenseKey('BTFL-PRO-DEMO');
+
+  await issueForensicsLicense({
+    licenseKey: demoKey,
+    planId: 'demo',
+    planTitle: 'ForensicLens Pro (24-Hour Full Access Demo)',
+    tier: 'pro',
+    expiresAt: expiresAtDate,
+  });
 
   return NextResponse.json({
     success: true,
@@ -23,7 +42,7 @@ function generateDemoKey() {
     plan: 'ForensicLens Pro (24-Hour Full Access Demo)',
     status: 'active',
     tier: 'pro',
-    expiresAt,
+    expiresAt: expiresAtDate.toISOString(),
     features: [
       'unlimited_scans',
       'ai_deepfake_detector',

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { validateSafeExternalUrl } from '@/lib/server/security';
 
 export const dynamic = 'force-dynamic';
 
@@ -63,13 +64,17 @@ export async function GET(request: NextRequest) {
       ]).catch(() => {});
     }
 
-    // Redirect to the target URL
-    let targetUrl = ad.targetUrl;
-    if (!targetUrl.startsWith('http')) {
-      targetUrl = `${request.nextUrl.origin}${targetUrl.startsWith('/') ? '' : '/'}${targetUrl}`;
+    // Redirect to the validated target URL (only allow http(s) or relative path)
+    let targetUrl = ad.targetUrl?.trim() || '/';
+    if (targetUrl.startsWith('/') && !targetUrl.startsWith('//')) {
+      return NextResponse.redirect(new URL(targetUrl, request.url));
+    }
+    const safeUrl = await validateSafeExternalUrl(targetUrl, { skipDnsLookup: true });
+    if (!safeUrl) {
+      return NextResponse.redirect(new URL('/', request.url));
     }
 
-    return NextResponse.redirect(new URL(targetUrl));
+    return NextResponse.redirect(safeUrl);
   } catch (error) {
     console.error('Ad Click Error:', error);
     return NextResponse.redirect(new URL('/', request.url));

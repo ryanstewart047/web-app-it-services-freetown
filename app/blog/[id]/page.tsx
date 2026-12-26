@@ -11,6 +11,7 @@ import {
   User,
 } from 'lucide-react'
 import { fetchPublishedBlogPosts, fetchPostComments } from '@/lib/github-blog-storage'
+import { sanitizeHtmlContent } from '@/lib/server/security'
 import { DisplayAd, InArticleAd, MultiplexAd } from '@/components/AdSense'
 import ArticleInteractions from './ArticleInteractions'
 import RelatedTechNewsCarousel, { RelatedNewsCardItem } from './RelatedTechNewsCarousel'
@@ -400,7 +401,7 @@ export default async function BlogPostPage({ params }: Props) {
 
             <div
               className={`${styles.articleProse} prose prose-lg max-w-none`}
-              dangerouslySetInnerHTML={{ __html: post.content }}
+              dangerouslySetInnerHTML={{ __html: sanitizeHtmlContent(post.content) }}
             />
 
             {mediaAttachments.length > 0 && (

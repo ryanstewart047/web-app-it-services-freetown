@@ -1,11 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { validateEmail } from '@/lib/email-validation'
+import { hasAdminSession } from '@/lib/server/admin-session'
 
 function checkAuth(request: NextRequest): boolean {
-  // Reuse the same session cookie the main admin page sets
-  const sessionToken = request.cookies.get('admin_session')?.value
-  return !!sessionToken
+  return hasAdminSession(request)
 }
 
 // POST /api/admin/email-leads         → Add a single or batch list of email leads

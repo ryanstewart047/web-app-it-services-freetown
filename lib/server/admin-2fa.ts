@@ -3,13 +3,14 @@ import { TOTP, NobleCryptoPlugin, ScureBase32Plugin, generateURI } from 'otplib'
 import QRCode from 'qrcode';
 import { sendEmail, emailTemplates } from '@/lib/email';
 import { prisma } from '@/lib/prisma';
+import { getServerSigningSecret, safeCompareStrings } from '@/lib/server/security';
 import fs from 'fs';
 import path from 'path';
 
-const HMAC_SECRET = process.env.ADMIN_PASSWORD_HASH || '2fa-hmac-secret-key-itservicesfreetown';
 const HAS_DATABASE = Boolean(process.env.DATABASE_URL);
 const IS_VERCEL_DEPLOYMENT = Boolean(process.env.VERCEL);
 const CONFIG_RECORD_ID = 'admin';
+const consumedPendingTokens = new Set<string>();
 
 // Local fallback for development; production settings are stored in Postgres below.
 const CONFIG_FILE_PATH = process.env.VERCEL || process.env.NODE_ENV === 'production'
@@ -26,9 +27,9 @@ function getDeterministicTOTPSecret(): string {
   if (process.env.ADMIN_TOTP_SECRET) {
     return process.env.ADMIN_TOTP_SECRET;
   }
-  // Priority 2: Derive a stable Base32 secret from ADMIN_PASSWORD_HASH
+  // Priority 2: Derive a stable Base32 secret from server signing secret
   // This is deterministic — same input always produces the same output
-  const raw = crypto.createHmac('sha256', HMAC_SECRET)
+  const raw = crypto.createHmac('sha256', getServerSigningSecret())
     .update('totp-secret-v1')
     .digest();
   // Convert to Base32 (A-Z2-7 alphabet used by TOTP apps)
@@ -246,15 +247,16 @@ function authenticatorVerificationIsAllowed(config: Admin2FAConfig): boolean {
 }
 
 function generate6DigitCode(): string {
-  return Math.floor(100000 + Math.random() * 900000).toString();
+  return crypto.randomInt(100000, 1000000).toString();
 }
 
 /**
  * Creates a signed stateless pending token (works across serverless instances)
  */
-function createSignedPendingToken(payload: { emailCode: string; expiresAt: number; ip: string }): string {
-  const dataStr = `${payload.emailCode}:${payload.expiresAt}:${payload.ip}`;
-  const hmac = crypto.createHmac('sha256', HMAC_SECRET).update(dataStr).digest('hex');
+function createSignedPendingToken(payload: { emailCode: string; expiresAt: number; ip: string; jti?: string }): string {
+  const jti = payload.jti || crypto.randomBytes(12).toString('hex');
+  const dataStr = `${payload.emailCode}:${payload.expiresAt}:${payload.ip}:${jti}`;
+  const hmac = crypto.createHmac('sha256', getServerSigningSecret()).update(`2fa-pending:${dataStr}`).digest('hex');
   const payloadB64 = Buffer.from(dataStr).toString('base64url');
   return `${payloadB64}.${hmac}`;
 }
@@ -262,28 +264,27 @@ function createSignedPendingToken(payload: { emailCode: string; expiresAt: numbe
 /**
  * Decodes and verifies a signed stateless pending token
  */
-function verifyAndDecodePendingToken(token: string): { emailCode: string; expiresAt: number; ip: string } | null {
+function verifyAndDecodePendingToken(token: string): { emailCode: string; expiresAt: number; ip: string; jti: string } | null {
   try {
     if (!token || typeof token !== 'string') return null;
     const parts = token.split('.');
     if (parts.length !== 2) return null;
 
     const [payloadB64, hmac] = parts;
+    if (!/^[a-f0-9]{64}$/.test(hmac)) return null;
     const dataStr = Buffer.from(payloadB64, 'base64url').toString('utf-8');
-    const expectedHmac = crypto.createHmac('sha256', HMAC_SECRET).update(dataStr).digest('hex');
+    const expectedHmac = crypto.createHmac('sha256', getServerSigningSecret()).update(`2fa-pending:${dataStr}`).digest('hex');
 
-    const bufferHmac = Buffer.from(hmac, 'hex');
-    const bufferExpected = Buffer.from(expectedHmac, 'hex');
-
-    if (bufferHmac.length !== bufferExpected.length || !crypto.timingSafeEqual(bufferHmac, bufferExpected)) {
+    if (!safeCompareStrings(hmac, expectedHmac)) {
       return null;
     }
 
-    const [emailCode, expiresAtStr, ip] = dataStr.split(':');
+    const [emailCode, expiresAtStr, ip, jti = 'legacy'] = dataStr.split(':');
     const expiresAt = parseInt(expiresAtStr, 10);
     if (isNaN(expiresAt)) return null;
+    if (consumedPendingTokens.has(jti)) return null;
 
-    return { emailCode, expiresAt, ip: ip || 'unknown' };
+    return { emailCode, expiresAt, ip: ip || 'unknown', jti };
   } catch (err) {
     return null;
   }
@@ -409,7 +410,8 @@ export async function verify2FACodeAsync(pendingToken: string, method: 'email' |
       return { valid: false, error: 'Email verification is disabled. Use your Authenticator App code.' };
     }
     const cleanCode = code.trim().replace(/\s+/g, '');
-    if (cleanCode === decoded.emailCode) {
+    if (decoded.emailCode && safeCompareStrings(cleanCode, decoded.emailCode)) {
+      consumedPendingTokens.add(decoded.jti);
       return { valid: true };
     }
     return { valid: false, error: 'Invalid 6-digit email code. Please check your inbox or resend.' };
@@ -431,6 +433,7 @@ export async function verify2FACodeAsync(pendingToken: string, method: 'email' |
       const totpInstance = getTotpInstance(secret);
       const result = await totpInstance.verify(cleanCode, { epochTolerance: 30 });
       if (result && result.valid) {
+        consumedPendingTokens.add(decoded.jti);
         return { valid: true };
       }
       return { valid: false, error: 'Invalid Authenticator App code. Check your app clock & try again.' };

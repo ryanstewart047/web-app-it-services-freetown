@@ -3,9 +3,26 @@ import { NextRequest } from 'next/server';
 
 export const runtime = 'edge';
 
+function isSafeEdgeFetchUrl(raw: string): boolean {
+  try {
+    const u = new URL(raw);
+    if (u.protocol !== 'https:' && u.protocol !== 'http:') return false;
+    if (u.username || u.password) return false;
+    const host = u.hostname.toLowerCase().replace(/^\[|\]$/g, '');
+    if (!host || host === 'localhost' || host.endsWith('.local') || host.endsWith('.internal')) return false;
+    if (/^(127\.|10\.|192\.168\.|169\.254\.|0\.|172\.(1[6-9]|2\d|3[0-1])\.|::1$|fc|fd|fe80)/i.test(host)) return false;
+    if (/^(0x[0-9a-f]+|0[0-7]+|\d+)$/i.test(host)) return false;
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 async function getImageAsBase64(url: string): Promise<string | null> {
+  if (!isSafeEdgeFetchUrl(url)) return null;
   try {
     const response = await fetch(url, {
+      redirect: 'error',
       headers: {
         'User-Agent':
           'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',

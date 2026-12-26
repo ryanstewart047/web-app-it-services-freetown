@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { requireAdmin } from '@/lib/admin-guard';
 
 // GET single category
 export async function GET(
@@ -27,11 +28,14 @@ export async function GET(
   }
 }
 
-// PUT (update) category
+// PUT (update) category (ADMIN ONLY)
 export async function PUT(
   request: NextRequest,
   { params }: { params: { id: string } }
 ) {
+  const authError = requireAdmin(request);
+  if (authError) return authError;
+
   try {
     const body = await request.json();
     const { name, description, icon, image, active } = body;
@@ -60,11 +64,14 @@ export async function PUT(
   }
 }
 
-// DELETE category
+// DELETE category (ADMIN ONLY)
 export async function DELETE(
   request: NextRequest,
   { params }: { params: { id: string } }
 ) {
+  const authError = requireAdmin(request);
+  if (authError) return authError;
+
   try {
     // Check if category has products
     const category = await prisma.category.findUnique({

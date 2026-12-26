@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { checkRateLimit, createRateLimitKey, getClientIp } from '@/lib/server/rate-limiter';
+import { hasAdminSession } from '@/lib/server/admin-session';
 
 const GROQ_API_KEY = process.env.GROQ_API_KEY;
 const GROQ_API_URL = 'https://api.groq.com/openai/v1/chat/completions';
@@ -83,6 +85,21 @@ export async function POST(request: NextRequest) {
   const providerErrors: string[] = [];
 
   try {
+    const isAdmin = hasAdminSession(request);
+    if (!isAdmin) {
+      const ip = getClientIp(request.headers);
+      const limit = checkRateLimit(createRateLimitKey(ip, 'api-groq-post'), {
+        maxRequests: 25,
+        windowMs: 15 * 60 * 1000,
+      });
+      if (limit.isLimited) {
+        return NextResponse.json(
+          { error: 'Too many AI requests. Please wait a few minutes before asking again.' },
+          { status: 429 }
+        );
+      }
+    }
+
     const body = await request.json();
 
     if (!body.messages || !Array.isArray(body.messages)) {
@@ -92,19 +109,20 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const temperature = body.temperature ?? 0.6;
-    const max_tokens = Math.min(body.max_tokens ?? 4096, 8192);
+    const temperature = Math.min(Math.max(Number(body.temperature ?? 0.6) || 0.6, 0), 1.5);
+    const max_tokens = isAdmin
+      ? Math.min(body.max_tokens ?? 4096, 8192)
+      : Math.min(body.max_tokens ?? 1024, 2048);
 
-    // Clean and normalize messages for Groq/OpenAI:
-    // 1. Ensure system messages stay at the top.
-    // 2. Ensure the dialogue starts with 'user' (strip any leading orphaned assistant messages from history slice).
-    // 3. Ensure no empty messages.
-    const systemMessages = body.messages.filter((m: any) => m.role === 'system');
-    const nonSystemMessages = body.messages
+    const limitedInputMessages = body.messages.slice(-20);
+    const systemMessages = isAdmin
+      ? limitedInputMessages.filter((m: any) => m.role === 'system')
+      : [];
+    const nonSystemMessages = limitedInputMessages
       .filter((m: any) => m.role !== 'system')
       .map((m: any) => ({
         role: m.role === 'assistant' ? 'assistant' : 'user',
-        content: String(m.content || '').trim(),
+        content: String(m.content || '').slice(0, isAdmin ? 16000 : 4000).trim(),
       }))
       .filter((m: any) => m.content.length > 0);
 
@@ -484,6 +502,9 @@ Please let me know your device make, model, or the specific issue you're experie
 
 export async function GET(request: NextRequest) {
   const isDiagnose = request.nextUrl.searchParams.get('test') === '1';
+  if (isDiagnose && !hasAdminSession(request)) {
+    return NextResponse.json({ error: 'Unauthorized: admin session required for diagnostics' }, { status: 401 });
+  }
 
   let groqDiagnosis: any = null;
   let geminiDiagnosis: any = null;

@@ -3,6 +3,8 @@ import { headers } from 'next/headers';
 import { fetchForumTopicById } from '@/lib/github-forum-storage';
 import TopicClient from './TopicClient';
 
+import { sanitizeHtmlContent } from '@/lib/server/security'
+
 interface PageProps {
   params: {
     id: string;
@@ -67,7 +69,10 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 }
 
 export default async function Page({ params }: PageProps) {
-  const topic = await fetchForumTopicById(params.id);
+  const rawTopic = await fetchForumTopicById(params.id);
+  const topic = rawTopic
+    ? { ...rawTopic, content: sanitizeHtmlContent(rawTopic.content) }
+    : rawTopic;
   
   return (
     <TopicClient 

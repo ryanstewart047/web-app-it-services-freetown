@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { hasAdminSession } from '@/lib/server/admin-session';
+import { safeCompareStrings } from '@/lib/server/security';
 
 export async function POST(request: NextRequest) {
   try {
@@ -6,11 +8,11 @@ export async function POST(request: NextRequest) {
     const file = formData.get('file') as File;
     const password = formData.get('password') as string;
 
-    // Verify admin password
-    const adminPassword = process.env.ADMIN_PASSWORD || 'admin123';
-    if (password !== adminPassword) {
+    const adminPassword = process.env.ADMIN_PASSWORD;
+    const isPasswordValid = Boolean(adminPassword && password && safeCompareStrings(password, adminPassword));
+    if (!hasAdminSession(request) && !isPasswordValid) {
       return NextResponse.json(
-        { success: false, message: 'Invalid password' },
+        { success: false, message: 'Unauthorized' },
         { status: 401 }
       );
     }

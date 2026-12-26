@@ -33,5 +33,7 @@ export default async function CertificatePage({ params }: CertificatePageProps) 
   const shareUrl = `${baseUrl}/surprise/${reveal.code}`;
   const certificateUrl = `${baseUrl}/surprise/${reveal.code}/certificate`;
 
-  return <CertificateClient reveal={reveal} shareUrl={shareUrl} certificateUrl={certificateUrl} />;
+  const { customerEmail: _ce, customerPhone: _cp, ...safeReveal } = reveal;
+
+  return <CertificateClient reveal={safeReveal} shareUrl={shareUrl} certificateUrl={certificateUrl} />;
 }

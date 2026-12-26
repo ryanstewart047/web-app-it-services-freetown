@@ -1,12 +1,24 @@
 import { NextRequest, NextResponse } from 'next/server';
 import Stripe from 'stripe';
+import { getTrustedAppUrl } from '@/lib/server/security';
 
 export const dynamic = 'force-dynamic';
+
+const STRIPE_PLANS: Record<string, { name: string; unitAmount: number }> = {
+  single: { name: 'ForensicLens Quick Audit Pack', unitAmount: 199 },
+  monthly: { name: 'ForensicLens Pro Monthly', unitAmount: 499 },
+  lifetime: { name: 'ForensicLens Pro Founder Lifetime', unitAmount: 3900 },
+};
 
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
     const { planId, customerEmail } = body;
+
+    const plan = typeof planId === 'string' ? STRIPE_PLANS[planId] : undefined;
+    if (!plan) {
+      return NextResponse.json({ error: 'Invalid planId.' }, { status: 400 });
+    }
 
     const stripeKey = process.env.STRIPE_SECRET_KEY;
     if (!stripeKey) {
@@ -17,16 +29,6 @@ export async function POST(request: NextRequest) {
 
     const stripe = new Stripe(stripeKey, { apiVersion: '2023-10-16' as any });
 
-    let planName = 'ForensicLens Pro Monthly';
-    let unitAmount = 499; // $4.99
-
-    if (planId === 'lifetime') {
-      planName = 'ForensicLens Pro Founder Lifetime';
-      unitAmount = 3900; // $39.00
-    }
-
-    const origin = request.headers.get('origin') || 'https://www.itservicesfreetown.com';
-
     const session = await stripe.checkout.sessions.create({
       payment_method_types: ['card'],
       customer_email: customerEmail || undefined,
@@ -35,20 +37,20 @@ export async function POST(request: NextRequest) {
           price_data: {
             currency: 'usd',
             product_data: {
-              name: planName,
+              name: plan.name,
               description: 'Official BridgeTech ForensicLens Pro License Key with Unlimited AI & ELA Analysis',
             },
-            unit_amount: unitAmount,
+            unit_amount: plan.unitAmount,
           },
           quantity: 1,
         },
       ],
       mode: 'payment',
-      success_url: `${origin}/forensics-pro/pricing?session_id={CHECKOUT_SESSION_ID}&status=success`,
-      cancel_url: `${origin}/forensics-pro/pricing?status=cancelled`,
+      success_url: getTrustedAppUrl('/forensics-pro/pricing?session_id={CHECKOUT_SESSION_ID}&status=success'),
+      cancel_url: getTrustedAppUrl('/forensics-pro/pricing?status=cancelled'),
       metadata: {
         planId,
-        customerEmail,
+        customerEmail: typeof customerEmail === 'string' ? customerEmail : '',
       },
     });
 

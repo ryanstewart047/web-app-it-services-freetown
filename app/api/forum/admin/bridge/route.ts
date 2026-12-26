@@ -1,39 +1,36 @@
 import { NextResponse, NextRequest } from 'next/server';
-import { cookies } from 'next/headers';
 import { createSession } from '@/lib/auth-utils';
+import { hasAdminSession } from '@/lib/server/admin-session';
+import { getTrustedAppUrl } from '@/lib/server/security';
+
+export const dynamic = 'force-dynamic';
 
 /**
- * Bridge endpoint: if the visitor already holds a valid main admin_session cookie,
- * automatically issue a forum_admin_session and redirect to /forum/admin.
- * This lets the main admin access Forum Admin without re-entering the master password.
+ * Bridge endpoint: only issues a forum_admin_session when the caller
+ * already holds a cryptographically verified main admin_session cookie.
  */
 export async function GET(request: NextRequest) {
-  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://itservicesfreetown.com';
+  const fallbackLoginUrl = getTrustedAppUrl('/forum/admin/login');
 
   try {
-    // Check if main admin session cookie exists
-    const mainAdminSession = cookies().get('admin_session')?.value;
-
-    if (!mainAdminSession) {
-      // Not logged into main admin — send to forum admin login instead
-      return NextResponse.redirect(new URL('/forum/admin/login', baseUrl));
+    if (!hasAdminSession(request)) {
+      return NextResponse.redirect(fallbackLoginUrl);
     }
 
-    // Admin is authenticated in the main dashboard — issue forum admin session
     const forumAdminToken = await createSession('master-admin', 'superadmin');
-    const response = NextResponse.redirect(new URL('/forum/admin', baseUrl));
+    const response = NextResponse.redirect(getTrustedAppUrl('/forum/admin'));
 
     response.cookies.set('forum_admin_session', forumAdminToken, {
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax',
-      maxAge: 60 * 60 * 24, // 24 hours
+      sameSite: 'strict',
+      maxAge: 60 * 60 * 4,
       path: '/',
     });
 
     return response;
   } catch (error) {
     console.error('Forum admin bridge error:', error);
-    return NextResponse.redirect(new URL('/forum/admin/login', baseUrl));
+    return NextResponse.redirect(fallbackLoginUrl);
   }
 }

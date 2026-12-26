@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { requireAdmin } from '@/lib/admin-guard';
+import { checkRateLimit, createRateLimitKey, getClientIp } from '@/lib/server/rate-limiter';
 import {
   getJobApplications,
   getJobApplicationById,
@@ -188,14 +190,18 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ success: true, jobs, overrides }, { headers: NO_CACHE_HEADERS });
     }
 
-    // 2. Return Recruitment Stats for Admin
+    // 2. Return Recruitment Stats for Admin (ADMIN ONLY)
     if (type === 'stats') {
+      const authError = requireAdmin(request);
+      if (authError) return authError;
       const stats = await getCareersStats();
       return NextResponse.json({ success: true, stats }, { headers: NO_CACHE_HEADERS });
     }
 
-    // 3. Return Single Application
+    // 3. Return Single Application (ADMIN ONLY - contains NIN & ID card images)
     if (type === 'application') {
+      const authError = requireAdmin(request);
+      if (authError) return authError;
       const id = searchParams.get('id');
       if (!id) {
         return NextResponse.json({ success: false, error: 'Application ID is required' }, { status: 400 });
@@ -207,8 +213,10 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ success: true, application: app }, { headers: NO_CACHE_HEADERS });
     }
 
-    // 4. Return Filtered Applications List
+    // 4. Return Filtered Applications List (ADMIN ONLY - contains PII & NIN)
     if (type === 'applications') {
+      const authError = requireAdmin(request);
+      if (authError) return authError;
       const status = searchParams.get('status') || undefined;
       const jobId = searchParams.get('jobId') || undefined;
       const locationArea = searchParams.get('locationArea') || undefined;
@@ -243,6 +251,17 @@ export async function POST(request: NextRequest) {
 
     // ── 1. Submit New Job Application (Candidate Public Apply) ─────────────
     if (action === 'apply' || !action) {
+      const ip = getClientIp(request.headers);
+      const limit = checkRateLimit(createRateLimitKey(ip, 'careers-apply'), {
+        maxRequests: 5,
+        windowMs: 60 * 60 * 1000,
+      });
+      if (limit.isLimited) {
+        return NextResponse.json(
+          { success: false, error: 'Too many applications submitted recently. Please try again later.' },
+          { status: 429, headers: NO_CACHE_HEADERS }
+        );
+      }
       const {
         jobId,
         jobTitle,
@@ -346,6 +365,8 @@ export async function POST(request: NextRequest) {
 
     // ── 2. Admin: Update Candidate Status & Notes ───────────────────────────
     if (action === 'update_status') {
+      const authError = requireAdmin(request);
+      if (authError) return authError;
       const { 
         id, 
         status, 
@@ -399,6 +420,8 @@ export async function POST(request: NextRequest) {
 
     // ── 3. Admin: Convert Candidate to Active OnDemandPro ──────────────────
     if (action === 'convert_to_pro') {
+      const authError = requireAdmin(request);
+      if (authError) return authError;
       const { id } = body;
       if (!id) {
         return NextResponse.json({ success: false, error: 'Application ID is required' }, { status: 400 });
@@ -420,6 +443,8 @@ export async function POST(request: NextRequest) {
 
     // ── 4. Admin: Delete Application Permanently ────────────────────────────
     if (action === 'delete_application') {
+      const authError = requireAdmin(request);
+      if (authError) return authError;
       const { id } = body;
       if (!id) {
         return NextResponse.json({ success: false, error: 'Application ID is required' }, { status: 400 });

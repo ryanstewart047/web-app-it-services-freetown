@@ -1,10 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { sendEmail } from '@/lib/email'
 import { prisma } from '@/lib/prisma'
+import { hasAdminSession } from '@/lib/server/admin-session'
+import { sanitizeHtmlContent } from '@/lib/server/security'
 
 function checkAuth(request: NextRequest): boolean {
-  const sessionToken = request.cookies.get('admin_session')?.value
-  return !!sessionToken
+  return hasAdminSession(request)
 }
 
 export async function POST(request: NextRequest) {
@@ -60,7 +61,7 @@ export async function POST(request: NextRequest) {
       <body>
         <div class="container">
           <div class="main-content">
-            ${content}
+            ${sanitizeHtmlContent(content)}
           </div>
           <div class="footer">
             <p>BridgeTech IT Services | #1 Regent Highway, Jui Junction | Freetown, Sierra Leone</p>

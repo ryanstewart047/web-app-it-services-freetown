@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { requireAdmin } from '@/lib/admin-guard';
 
 export const revalidate = 3600; // Cache on edge for up to 1 hour
 
@@ -58,8 +59,11 @@ export async function GET(request: NextRequest) {
   }
 }
 
-// POST new category
+// POST new category (ADMIN ONLY)
 export async function POST(request: NextRequest) {
+  const authError = requireAdmin(request);
+  if (authError) return authError;
+
   try {
     const body = await request.json();
     const { name, description, icon, image } = body;

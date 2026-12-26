@@ -1,10 +1,24 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { resendEmailOTP } from '@/lib/server/admin-2fa';
+import { checkRateLimit, getClientIp, createRateLimitKey } from '@/lib/server/rate-limiter';
 
 export const dynamic = 'force-dynamic';
 
 export async function POST(request: NextRequest) {
   try {
+    const clientIp = getClientIp(request.headers);
+    const rate = checkRateLimit(createRateLimitKey(clientIp, 'admin-resend-2fa'), {
+      maxRequests: 5,
+      windowMs: 15 * 60 * 1000,
+    });
+
+    if (rate.isLimited) {
+      return NextResponse.json(
+        { error: 'Too many resend requests. Please wait a few minutes.' },
+        { status: 429 }
+      );
+    }
+
     const body = await request.json();
     const { pendingToken } = body;
 

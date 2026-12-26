@@ -1,7 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { requireAdmin } from '@/lib/admin-guard';
+import { validateSafeExternalUrl } from '@/lib/server/security';
 
 export const dynamic = 'force-dynamic';
+
+async function isValidHttpUrl(raw: string): Promise<boolean> {
+  const parsed = await validateSafeExternalUrl(raw, { skipDnsLookup: true });
+  return parsed !== null;
+}
 
 function formatAd(ad: any) {
   let disabledWebsites: string[] = [];
@@ -19,8 +26,11 @@ function formatAd(ad: any) {
   };
 }
 
-// Get all ads
+// Get all ads (ADMIN ONLY)
 export async function GET(request: NextRequest) {
+  const authError = requireAdmin(request);
+  if (authError) return authError;
+
   try {
     const ads = await prisma.customAd.findMany({
       orderBy: { createdAt: 'desc' }
@@ -32,14 +42,21 @@ export async function GET(request: NextRequest) {
   }
 }
 
-// Create an ad
+// Create an ad (ADMIN ONLY)
 export async function POST(request: NextRequest) {
+  const authError = requireAdmin(request);
+  if (authError) return authError;
+
   try {
     const body = await request.json();
     const { title, description, imageUrl, targetUrl, size, active, disabledWebsites } = body;
 
     if (!title || !imageUrl || !targetUrl) {
       return NextResponse.json({ error: 'Missing required fields' }, { status: 400 });
+    }
+
+    if (!(await isValidHttpUrl(imageUrl)) || (!(targetUrl.startsWith('/') && !targetUrl.startsWith('//')) && !(await isValidHttpUrl(targetUrl)))) {
+      return NextResponse.json({ error: 'Invalid ad URL' }, { status: 400 });
     }
 
     const ad = await prisma.customAd.create({
@@ -61,14 +78,24 @@ export async function POST(request: NextRequest) {
   }
 }
 
-// Update an ad
+// Update an ad (ADMIN ONLY)
 export async function PUT(request: NextRequest) {
+  const authError = requireAdmin(request);
+  if (authError) return authError;
+
   try {
     const body = await request.json();
     const { id, title, description, imageUrl, targetUrl, size, active, disabledWebsites } = body;
 
     if (!id) {
       return NextResponse.json({ error: 'Missing ad ID' }, { status: 400 });
+    }
+
+    if (imageUrl !== undefined && !(await isValidHttpUrl(imageUrl))) {
+      return NextResponse.json({ error: 'Invalid imageUrl' }, { status: 400 });
+    }
+    if (targetUrl !== undefined && !(targetUrl.startsWith('/') && !targetUrl.startsWith('//')) && !(await isValidHttpUrl(targetUrl))) {
+      return NextResponse.json({ error: 'Invalid targetUrl' }, { status: 400 });
     }
 
     const updateData: any = {};
@@ -97,8 +124,11 @@ export async function PUT(request: NextRequest) {
   }
 }
 
-// Delete an ad
+// Delete an ad (ADMIN ONLY)
 export async function DELETE(request: NextRequest) {
+  const authError = requireAdmin(request);
+  if (authError) return authError;
+
   try {
     const { searchParams } = new URL(request.url);
     const id = searchParams.get('id');

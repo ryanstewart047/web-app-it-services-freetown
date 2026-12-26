@@ -4,31 +4,29 @@ import {
   createSurpriseReveal,
   getSurpriseReveal,
   type QuizQuestion,
+  type SurpriseReveal,
 } from '@/lib/surprise-reveal-storage';
 import { DEFAULT_SURPRISE_SOUND_EFFECT, isSurpriseSoundEffect } from '@/lib/surprise-reveal-sounds';
+import { getTrustedAppUrl, validateSafeExternalUrl } from '@/lib/server/security';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
 
 const MAX_IMAGE_DATA_URL_BYTES = 8 * 1024 * 1024;
 
-function isImageUrl(value: string) {
-  if (value.startsWith('data:image/')) {
+async function isValidSafeImageUrl(value: string): Promise<boolean> {
+  if (/^data:image\/(?:png|jpeg|jpg|webp|gif);base64,/i.test(value)) {
     const content = value.includes(',') ? value.split(',').pop() || '' : '';
     return Math.ceil((content.length * 3) / 4) <= MAX_IMAGE_DATA_URL_BYTES;
   }
 
-  try {
-    const url = new URL(value);
-    return url.protocol === 'https:' || url.protocol === 'http:';
-  } catch {
-    return false;
-  }
+  const validExternal = await validateSafeExternalUrl(value);
+  return validExternal !== null;
 }
 
-function getPublicUrl(request: NextRequest, code: string) {
-  const origin = request.headers.get('origin') || request.nextUrl.origin;
-  return `${origin.replace(/\/$/, '')}/surprise/${code}`;
+function stripRevealPii(reveal: SurpriseReveal) {
+  const { customerEmail, customerPhone, ...safeReveal } = reveal;
+  return safeReveal;
 }
 
 export async function GET(request: NextRequest) {
@@ -43,7 +41,11 @@ export async function GET(request: NextRequest) {
     if (!reveal) {
       return NextResponse.json({ success: false, error: 'Reveal not found.' }, { status: 404 });
     }
-    return NextResponse.json({ success: true, reveal, shareUrl: getPublicUrl(request, reveal.code) });
+    return NextResponse.json({
+      success: true,
+      reveal: stripRevealPii(reveal),
+      shareUrl: getTrustedAppUrl(`/surprise/${encodeURIComponent(reveal.code)}`),
+    });
   } catch (error) {
     console.error('[Surprise Reveal Public API] Get error:', error);
     return NextResponse.json({ success: false, error: 'Failed to retrieve reveal.' }, { status: 500 });
@@ -60,9 +62,7 @@ export async function POST(request: NextRequest) {
     const imageUrl = typeof body.imageUrl === 'string' ? body.imageUrl.trim() : '';
     const requestedSoundEffect = typeof body.soundEffect === 'string' ? body.soundEffect : '';
     const soundEffect = isSurpriseSoundEffect(requestedSoundEffect) ? requestedSoundEffect : DEFAULT_SURPRISE_SOUND_EFFECT;
-    const isVip = Boolean(body.isVip);
 
-    // Validate quiz questions if supplied
     let quiz: QuizQuestion[] | undefined;
     if (Array.isArray(body.quiz)) {
       quiz = body.quiz
@@ -84,10 +84,11 @@ export async function POST(request: NextRequest) {
     if (!achievement) {
       return NextResponse.json({ success: false, error: 'Achievement or milestone is required.' }, { status: 400 });
     }
-    if (!isImageUrl(imageUrl)) {
-      return NextResponse.json({ success: false, error: 'Please upload a photo or provide a valid image URL.' }, { status: 400 });
+    if (!(await isValidSafeImageUrl(imageUrl))) {
+      return NextResponse.json({ success: false, error: 'Please upload a valid raster image or provide a public image URL.' }, { status: 400 });
     }
 
+    // Never trust client-supplied isVip or paymentStatus on unauthenticated creation
     const reveal = await createSurpriseReveal({
       recipientName,
       achievement,
@@ -96,11 +97,12 @@ export async function POST(request: NextRequest) {
       imageUrl,
       soundEffect,
       quiz: quiz && quiz.length > 0 ? quiz : undefined,
-      isVip,
+      isVip: false,
+      paymentStatus: 'pending',
     });
 
-    const shareUrl = getPublicUrl(request, reveal.code);
-    return NextResponse.json({ success: true, reveal, shareUrl }, { status: 201 });
+    const shareUrl = getTrustedAppUrl(`/surprise/${encodeURIComponent(reveal.code)}`);
+    return NextResponse.json({ success: true, reveal: stripRevealPii(reveal), shareUrl }, { status: 201 });
   } catch (error) {
     console.error('[Surprise Reveal Public API] Create error:', error);
     return NextResponse.json(

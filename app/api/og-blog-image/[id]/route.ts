@@ -3,6 +3,7 @@ import path from 'path'
 import { NextRequest, NextResponse } from 'next/server'
 import { fetchPublishedBlogPosts } from '@/lib/github-blog-storage'
 import { getPrimaryImage } from '../../../blog/blog-utils'
+import { resolveSafePublicPath, safeServerFetch } from '@/lib/server/security'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -44,25 +45,7 @@ function detectImageContentType(bytes: Uint8Array, fallback: string) {
   if (bytes.length >= 6 && String.fromCharCode(...Array.from(bytes.slice(0, 6))).startsWith('GIF')) {
     return 'image/gif'
   }
-  return fallback.startsWith('image/') ? fallback.split(';')[0] : 'image/jpeg'
-}
-
-function isSafeExternalImageUrl(value: string) {
-  try {
-    const url = new URL(value)
-    if (!['http:', 'https:'].includes(url.protocol)) return false
-    const hostname = url.hostname.toLowerCase()
-    return !(
-      hostname === 'localhost' ||
-      hostname === '::1' ||
-      hostname.startsWith('127.') ||
-      hostname.startsWith('10.') ||
-      hostname.startsWith('192.168.') ||
-      /^172\.(1[6-9]|2\d|3[0-1])\./.test(hostname)
-    )
-  } catch {
-    return false
-  }
+  return fallback.startsWith('image/') && !fallback.toLowerCase().includes('svg') ? fallback.split(';')[0] : 'image/jpeg'
 }
 
 function getFallbackResponse(baseUrl: string): NextResponse {
@@ -126,9 +109,9 @@ export async function GET(
       })
     }
 
-    if (image.startsWith('/')) {
-      const localPath = path.join(process.cwd(), 'public', image.replace(/^\//, ''))
-      if (fs.existsSync(localPath)) {
+    if (image.startsWith('/') && !image.startsWith('//')) {
+      const localPath = resolveSafePublicPath(image)
+      if (localPath && fs.existsSync(localPath)) {
         const buffer = fs.readFileSync(localPath)
         return new NextResponse(buffer, {
           status: 200,
@@ -144,14 +127,14 @@ export async function GET(
       return NextResponse.redirect(`${baseUrl}${image}`)
     }
 
-    if (/^https?:\/\//i.test(image) && isSafeExternalImageUrl(image)) {
-      const upstream = await fetch(image, {
+    if (/^https?:\/\//i.test(image)) {
+      const upstream = await safeServerFetch(image, {
         headers: {
           Accept: 'image/avif,image/webp,image/apng,image/*,*/*;q=0.8',
           'User-Agent': 'BridgeTechBlogOGPreview/1.0',
         },
-        redirect: 'follow',
         cache: 'no-store',
+        timeoutMs: 10000,
       })
       if (upstream.ok) {
         const buffer = Buffer.from(await upstream.arrayBuffer())

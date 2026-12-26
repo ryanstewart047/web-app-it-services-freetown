@@ -52,9 +52,13 @@ export default function OrderConfirmationPage() {
 
   const fetchOrder = async () => {
     try {
-      console.log('[Order Confirmation] Fetching order:', orderNumber);
-      const response = await fetch(`/api/orders/lookup?orderNumber=${encodeURIComponent(orderNumber)}`);
-      console.log('[Order Confirmation] Response status:', response.status);
+      const tokenParam = typeof window !== 'undefined'
+        ? new URLSearchParams(window.location.search).get('token')
+        : null;
+      const lookupUrl = tokenParam
+        ? `/api/orders/lookup?orderNumber=${encodeURIComponent(orderNumber)}&token=${encodeURIComponent(tokenParam)}`
+        : `/api/orders/lookup?orderNumber=${encodeURIComponent(orderNumber)}`;
+      const response = await fetch(lookupUrl);
       
       if (response.ok) {
         const data = await response.json();

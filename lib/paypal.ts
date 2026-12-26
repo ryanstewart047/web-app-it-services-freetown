@@ -125,11 +125,13 @@ export async function capturePayPalOrder(orderId: string): Promise<{
   status: string;
   payer?: { email_address?: string; name?: { given_name?: string; surname?: string } };
   captureId?: string;
+  captureStatus?: string;
+  referenceId?: string;
   amount?: { currency_code: string; value: string };
 }> {
   const token = await getPayPalAccessToken();
 
-  const response = await fetch(`${PAYPAL_BASE_URL}/v2/checkout/orders/${orderId}/capture`, {
+  const response = await fetch(`${PAYPAL_BASE_URL}/v2/checkout/orders/${encodeURIComponent(orderId)}/capture`, {
     method: 'POST',
     headers: {
       Authorization: `Bearer ${token}`,
@@ -146,13 +148,16 @@ export async function capturePayPalOrder(orderId: string): Promise<{
     throw new Error(data.message || 'Failed to capture PayPal payment.');
   }
 
-  const capture = data.purchase_units?.[0]?.payments?.captures?.[0];
+  const purchaseUnit = data.purchase_units?.[0];
+  const capture = purchaseUnit?.payments?.captures?.[0];
 
   return {
     id: data.id,
     status: data.status,
     payer: data.payer,
     captureId: capture?.id,
+    captureStatus: capture?.status,
+    referenceId: purchaseUnit?.reference_id,
     amount: capture?.amount,
   };
 }

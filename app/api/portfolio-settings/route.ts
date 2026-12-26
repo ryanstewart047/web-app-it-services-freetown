@@ -1,5 +1,7 @@
 import { prisma } from '@/lib/prisma';
 import { NextRequest, NextResponse } from 'next/server';
+import { hasAdminSession } from '@/lib/server/admin-session';
+import { safeCompareStrings } from '@/lib/server/security';
 
 
 
@@ -42,11 +44,12 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
     const { password, settings } = body;
 
-    // Verify admin password
-    const adminPassword = process.env.ADMIN_PASSWORD || 'admin123';
-    if (password !== adminPassword) {
+    // Verify admin session or configured ADMIN_PASSWORD (never hardcoded default password)
+    const adminPassword = process.env.ADMIN_PASSWORD;
+    const passwordValid = Boolean(adminPassword && password && safeCompareStrings(String(password), adminPassword));
+    if (!hasAdminSession(request) && !passwordValid) {
       return NextResponse.json(
-        { success: false, message: 'Invalid password' },
+        { success: false, message: 'Unauthorized' },
         { status: 401 }
       );
     }

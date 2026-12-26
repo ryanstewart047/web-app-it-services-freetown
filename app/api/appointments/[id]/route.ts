@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { updateRepair, getRepairByTrackingId } from '@/lib/server/analytics-store';
+import { requireAdmin } from '@/lib/admin-guard';
 
 const VALID_STATUSES = [
   'pending',
@@ -15,11 +16,14 @@ const VALID_STATUSES = [
   'collected',
 ];
 
-// GET single appointment
+// GET single appointment (ADMIN ONLY - contains customer PII)
 export async function GET(
   request: NextRequest,
   { params }: { params: { id: string } | Promise<{ id: string }> }
 ) {
+  const authError = requireAdmin(request);
+  if (authError) return authError;
+
   try {
     const resolvedParams = await Promise.resolve(params);
     const id = resolvedParams.id;
@@ -58,11 +62,14 @@ export async function GET(
   }
 }
 
-// PATCH (update) appointment status
+// PATCH (update) appointment status (ADMIN ONLY)
 export async function PATCH(
   request: NextRequest,
   { params }: { params: { id: string } | Promise<{ id: string }> }
 ) {
+  const authError = requireAdmin(request);
+  if (authError) return authError;
+
   try {
     const resolvedParams = await Promise.resolve(params);
     const id = resolvedParams.id;
@@ -123,11 +130,14 @@ export async function PATCH(
   }
 }
 
-// DELETE appointment
+// DELETE appointment (ADMIN ONLY)
 export async function DELETE(
   request: NextRequest,
   { params }: { params: { id: string } | Promise<{ id: string }> }
 ) {
+  const authError = requireAdmin(request);
+  if (authError) return authError;
+
   try {
     const resolvedParams = await Promise.resolve(params);
     const id = resolvedParams.id;

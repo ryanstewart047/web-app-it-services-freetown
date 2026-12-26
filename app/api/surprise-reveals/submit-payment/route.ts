@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getSurpriseReveal, submitSurpriseRevealPayment } from '@/lib/surprise-reveal-storage';
 import { emailTemplates, sendEmail } from '@/lib/email';
+import { getTrustedAppUrl } from '@/lib/server/security';
 
 const PLAN_NAMES: Record<string, { name: string; amount: string }> = {
   single: { name: 'Single Certificate Download', amount: 'Le 25' },
@@ -15,13 +16,6 @@ const PAYMENT_METHODS: Record<string, string> = {
   cash: 'Cash / Direct Agent',
 };
 
-function getPublicUrl(request: NextRequest, code: string) {
-  const origin = request.headers.get('x-forwarded-host')
-    ? `${request.headers.get('x-forwarded-proto') || 'https'}://${request.headers.get('x-forwarded-host')}`
-    : request.nextUrl.origin;
-  return `${origin}/surprise/${code}`;
-}
-
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
@@ -35,20 +29,21 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ success: false, error: 'A valid email address is required to receive your certificate.' }, { status: 400 });
     }
 
-    const reveal = await getSurpriseReveal(code);
+    const reveal = await getSurpriseReveal(code.trim());
+    if (!reveal) {
+      return NextResponse.json({ success: false, error: 'Reveal not found.' }, { status: 404 });
+    }
 
-    // If the reveal isn't found (e.g. newly created or code mismatch), we still
-    // want to record the payment intent and direct the user to WhatsApp — never block them.
-    const recipientLabel = reveal?.recipientName ?? 'Customer';
-    const achievementLabel = reveal?.achievement ?? 'Certificate';
+    const recipientLabel = reveal.recipientName || 'Customer';
+    const achievementLabel = reveal.achievement || 'Certificate';
 
     const planKey = selectedPlan in PLAN_NAMES ? selectedPlan : 'single';
     const planInfo = PLAN_NAMES[planKey];
     const paymentMethodLabel = PAYMENT_METHODS[paymentMethod] || 'Orange Money / AfriMoney / PayPal';
 
-    if (reveal) {
-      // Update the existing reveal record
-      await submitSurpriseRevealPayment(code, {
+    // Only allow recording payment proof while reveal is not yet approved (prevents overwriting an approved buyer's metadata)
+    if (reveal.paymentStatus !== 'approved') {
+      await submitSurpriseRevealPayment(code.trim(), {
         customerEmail: customerEmail.trim(),
         customerPhone: typeof customerPhone === 'string' ? customerPhone.trim() : '',
         selectedPlan: planKey,
@@ -56,9 +51,8 @@ export async function POST(request: NextRequest) {
       });
     }
 
-    const revealUrl = getPublicUrl(request, code);
+    const revealUrl = getTrustedAppUrl(`/surprise/${encodeURIComponent(code.trim())}`);
 
-    // Always try to send confirmation email
     try {
       const template = emailTemplates.surprisePaymentSubmitted({
         recipientName: recipientLabel,
@@ -66,7 +60,7 @@ export async function POST(request: NextRequest) {
         planName: planInfo.name,
         amount: planInfo.amount,
         paymentMethod: paymentMethodLabel,
-        code,
+        code: code.trim(),
         revealUrl,
       });
 
@@ -80,12 +74,11 @@ export async function POST(request: NextRequest) {
       console.warn('[Surprise Reveal Payment] Confirmation email send warning:', emailErr);
     }
 
-    const waMessage = `Hello BridgeTec! I have sent payment (${planInfo.amount} for ${planInfo.name} via ${paymentMethodLabel}) for the Certificate:\n\n👤 Recipient: ${recipientLabel}\n🔑 Code: ${code}\n📧 My Email: ${customerEmail.trim()}\n\nPlease verify and approve my download!`;
+    const waMessage = `Hello BridgeTec! I have sent payment (${planInfo.amount} for ${planInfo.name} via ${paymentMethodLabel}) for the Certificate:\n\n👤 Recipient: ${recipientLabel}\n🔑 Code: ${code.trim()}\n📧 My Email: ${customerEmail.trim()}\n\nPlease verify and approve my download!`;
     const waUrl = `https://wa.me/23233399391?text=${encodeURIComponent(waMessage)}`;
 
     return NextResponse.json({
       success: true,
-      reveal: reveal ?? null,
       waUrl,
       message: 'Payment proof recorded! We sent a confirmation email to your address.',
     });

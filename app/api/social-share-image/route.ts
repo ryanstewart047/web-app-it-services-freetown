@@ -3,17 +3,13 @@ import path from 'path';
 import { NextRequest, NextResponse } from 'next/server';
 import { getShortUrlRecord } from '@/lib/short-url-storage';
 import { getSurpriseReveal } from '@/lib/surprise-reveal-storage';
+import { getTrustedAppUrl, resolveSafePublicPath, safeServerFetch } from '@/lib/server/security';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
 
-function getBaseUrl(request: NextRequest) {
-  return (
-    request.nextUrl.origin ||
-    process.env.NEXT_PUBLIC_BASE_URL ||
-    process.env.NEXT_PUBLIC_SITE_URL ||
-    'https://www.itservicesfreetown.com'
-  ).replace(/\/$/, '');
+function getBaseUrl() {
+  return getTrustedAppUrl();
 }
 
 function normalizeExternalImage(image: string) {
@@ -57,26 +53,7 @@ function detectImageContentType(bytes: Uint8Array, fallback: string) {
     return 'image/gif';
   }
 
-  return fallback.startsWith('image/') ? fallback.split(';')[0] : 'image/jpeg';
-}
-
-function isSafeExternalImageUrl(value: string) {
-  try {
-    const url = new URL(value);
-    if (!['http:', 'https:'].includes(url.protocol)) return false;
-
-    const hostname = url.hostname.toLowerCase();
-    return !(
-      hostname === 'localhost' ||
-      hostname === '::1' ||
-      hostname.startsWith('127.') ||
-      hostname.startsWith('10.') ||
-      hostname.startsWith('192.168.') ||
-      /^172\.(1[6-9]|2\d|3[0-1])\./.test(hostname)
-    );
-  } catch {
-    return false;
-  }
+  return fallback.startsWith('image/') && !fallback.toLowerCase().includes('svg') ? fallback.split(';')[0] : 'image/jpeg';
 }
 
 function getFallbackBuffer(baseUrl: string): NextResponse {
@@ -101,18 +78,14 @@ function getFallbackBuffer(baseUrl: string): NextResponse {
 }
 
 async function proxyExternalImage(url: string, baseUrl: string) {
-  if (!isSafeExternalImageUrl(url)) {
-    return getFallbackBuffer(baseUrl);
-  }
-
   try {
-    const response = await fetch(url, {
+    const response = await safeServerFetch(url, {
       headers: {
-        Accept: 'image/avif,image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8',
+        Accept: 'image/avif,image/webp,image/apng,image/*,*/*;q=0.8',
         'User-Agent': 'BridgeTechSocialPreview/1.0',
       },
-      redirect: 'follow',
       cache: 'no-store',
+      timeoutMs: 10000,
     });
 
     if (!response.ok) {
@@ -143,7 +116,7 @@ export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url);
   const code = searchParams.get('code') || searchParams.get('id') || '';
   const revealCode = searchParams.get('reveal') || '';
-  const baseUrl = getBaseUrl(request);
+  const baseUrl = getBaseUrl();
 
   if (!code && !revealCode) {
     return getFallbackBuffer(baseUrl);
@@ -208,11 +181,11 @@ export async function GET(request: NextRequest) {
     }
   }
 
-  // 2. Local public file path
-  if (image.startsWith('/')) {
+  // 2. Local public file path (strictly confined under /public)
+  if (image.startsWith('/') && !image.startsWith('//')) {
     try {
-      const localPath = path.join(process.cwd(), 'public', image.replace(/^\//, ''));
-      if (fs.existsSync(localPath)) {
+      const localPath = resolveSafePublicPath(image);
+      if (localPath && fs.existsSync(localPath)) {
         const buffer = fs.readFileSync(localPath);
         const contentType = detectImageContentType(buffer, 'image/jpeg');
 

@@ -174,7 +174,8 @@ export default function CheckoutPage() {
         toast.success('Order placed successfully!');
         
         clearCart();
-        router.push(`/order-confirmation/${order.orderNumber}`);
+        const tokenQuery = order.receiptToken ? `?token=${encodeURIComponent(order.receiptToken)}` : '';
+        router.push(`/order-confirmation/${order.orderNumber}${tokenQuery}`);
       } else {
         const errorData = await response.json();
         console.error('[Checkout] Error response:', errorData);

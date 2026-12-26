@@ -2,6 +2,7 @@ import { randomUUID } from 'crypto'
 import { NextRequest, NextResponse } from 'next/server'
 import { sanitizeText } from '@/lib/admin-guard'
 import { requireShirleyGalleryAdmin } from '@/lib/shirley-gallery-auth'
+import { detectSafeMediaExtension } from '@/lib/server/security'
 import {
   getShirleyGalleryItems,
   saveShirleyGalleryItems,
@@ -114,8 +115,16 @@ export async function POST(request: NextRequest) {
       type = inferredType
       source = 'upload'
       const buffer = Buffer.from(await fileEntry.arrayBuffer())
+      const safeExt = detectSafeMediaExtension(buffer, inferredType)
+      if (!safeExt) {
+        return NextResponse.json(
+          { success: false, error: 'Unsupported file format. Only standard raster images and videos are allowed.' },
+          { status: 400 }
+        )
+      }
       const base64Content = `data:${fileEntry.type};base64,${buffer.toString('base64')}`
-      const upload = await uploadShirleyGalleryMedia(base64Content, fileEntry.name)
+      const safeName = `${fileEntry.name.replace(/\.[^.]+$/, '').replace(/[^a-zA-Z0-9_-]/g, '_') || 'media'}.${safeExt}`
+      const upload = await uploadShirleyGalleryMedia(base64Content, safeName)
       url = upload.url
       fileName = upload.fileName
     }
@@ -225,8 +234,13 @@ export async function PATCH(request: NextRequest) {
       type = inferredType
       source = 'upload'
       const buffer = Buffer.from(await fileEntry.arrayBuffer())
+      const safeExt = detectSafeMediaExtension(buffer, inferredType)
+      if (!safeExt) {
+        return NextResponse.json({ success: false, error: 'Unsupported file format.' }, { status: 400 })
+      }
       const base64Content = `data:${fileEntry.type};base64,${buffer.toString('base64')}`
-      const upload = await uploadShirleyGalleryMedia(base64Content, fileEntry.name)
+      const safeName = `${fileEntry.name.replace(/\.[^.]+$/, '').replace(/[^a-zA-Z0-9_-]/g, '_') || 'media'}.${safeExt}`
+      const upload = await uploadShirleyGalleryMedia(base64Content, safeName)
       url = upload.url
       fileName = upload.fileName
     } else if (body.mediaUrl) {
