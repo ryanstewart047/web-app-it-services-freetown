@@ -24,8 +24,13 @@ const CONFIG_FILE_PATH = process.env.VERCEL || process.env.NODE_ENV === 'product
  */
 function getDeterministicTOTPSecret(): string {
   // Priority 1: Explicitly set ADMIN_TOTP_SECRET env var (most stable, user-configured)
-  if (process.env.ADMIN_TOTP_SECRET) {
-    return process.env.ADMIN_TOTP_SECRET;
+  const envTotp = (process.env.ADMIN_TOTP_SECRET || '')
+    .replace(/^ADMIN_TOTP_SECRET=/, '')
+    .replace(/\s+/g, '')
+    .trim()
+    .toUpperCase();
+  if (envTotp) {
+    return envTotp;
   }
   // Priority 2: Derive a stable Base32 secret from server signing secret
   // This is deterministic — same input always produces the same output
